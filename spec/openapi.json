@@ -200,6 +200,56 @@
           "413": { "$ref": "#/components/responses/PayloadTooLarge" },
           "500": { "$ref": "#/components/responses/InternalError" }
         }
+      },
+      "patch": {
+        "operationId": "patchSettings",
+        "tags": [
+          "Settings"
+        ],
+        "summary": "Update only the submitted settings",
+        "description": "Omitted fields keep their current values. A null limit clears it, and zero sets a real limit. Empty objects and unknown fields are rejected.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "minProperties": 1,
+                "additionalProperties": false,
+                "properties": {
+                  "monthly_income_cents": {
+                    "$ref": "#/components/schemas/IncomeCents"
+                  },
+                  "monthly_limit_cents": {
+                    "$ref": "#/components/schemas/BudgetLimit"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/SettingsAccepted"
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
       }
     },
     "/api/transactions": {
@@ -336,6 +386,307 @@
         }
       }
     },
+    "/api/backup": {
+      "get": {
+        "operationId": "exportPortableBackup",
+        "tags": [
+          "Backup"
+        ],
+        "summary": "Download your portable data",
+        "description": "Returns an account-scoped archive of categories, settings, and expenses. Refuses profiles with schedules or linked expenses.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Download your portable data",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "format",
+                    "version",
+                    "categories",
+                    "expenses",
+                    "settings"
+                  ],
+                  "properties": {
+                    "format": {
+                      "type": "string",
+                      "enum": [
+                        "wallet-portable"
+                      ]
+                    },
+                    "version": {
+                      "type": "integer",
+                      "enum": [
+                        1
+                      ]
+                    },
+                    "categories": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "id",
+                          "name",
+                          "icon",
+                          "monthly_limit_cents"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "pattern": "^[a-zA-Z0-9:_-]{1,100}$"
+                          },
+                          "name": {
+                            "type": "string",
+                            "maxLength": 60
+                          },
+                          "icon": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "monthly_limit_cents": {
+                            "$ref": "#/components/schemas/BudgetLimit"
+                          }
+                        }
+                      }
+                    },
+                    "expenses": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "id",
+                          "category_id",
+                          "amount_cents",
+                          "spent_on",
+                          "note"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "pattern": "^[a-zA-Z0-9:_-]{1,100}$"
+                          },
+                          "category_id": {
+                            "type": "string",
+                            "pattern": "^[a-zA-Z0-9:_-]{1,100}$",
+                            "nullable": true
+                          },
+                          "amount_cents": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 100000000
+                          },
+                          "spent_on": {
+                            "type": "string",
+                            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                          },
+                          "note": {
+                            "type": "string",
+                            "nullable": true
+                          }
+                        }
+                      }
+                    },
+                    "settings": {
+                      "$ref": "#/components/schemas/Settings"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      },
+      "post": {
+        "operationId": "restorePortableBackup",
+        "tags": [
+          "Backup"
+        ],
+        "summary": "Restore portable data into a fresh account",
+        "description": "Validates the entire file before writing. Allows the original seeded categories. An identical prior restore succeeds without changes. Other archives are refused if the target has data.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Restore portable data into a fresh account",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "restored",
+                    "already_restored"
+                  ],
+                  "properties": {
+                    "restored": {
+                      "type": "boolean"
+                    },
+                    "already_restored": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "format",
+                  "version",
+                  "categories",
+                  "expenses",
+                  "settings"
+                ],
+                "properties": {
+                  "format": {
+                    "type": "string",
+                    "enum": [
+                      "wallet-portable"
+                    ]
+                  },
+                  "version": {
+                    "type": "integer",
+                    "enum": [
+                      1
+                    ]
+                  },
+                  "categories": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "id",
+                        "name",
+                        "icon",
+                        "monthly_limit_cents"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[a-zA-Z0-9:_-]{1,100}$"
+                        },
+                        "name": {
+                          "type": "string",
+                          "maxLength": 60
+                        },
+                        "icon": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "monthly_limit_cents": {
+                          "$ref": "#/components/schemas/BudgetLimit"
+                        }
+                      }
+                    }
+                  },
+                  "expenses": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "id",
+                        "category_id",
+                        "amount_cents",
+                        "spent_on",
+                        "note"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[a-zA-Z0-9:_-]{1,100}$"
+                        },
+                        "category_id": {
+                          "type": "string",
+                          "pattern": "^[a-zA-Z0-9:_-]{1,100}$",
+                          "nullable": true
+                        },
+                        "amount_cents": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 100000000
+                        },
+                        "spent_on": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                        },
+                        "note": {
+                          "type": "string",
+                          "nullable": true
+                        }
+                      }
+                    }
+                  },
+                  "settings": {
+                    "$ref": "#/components/schemas/Settings"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/schedules": {
       "get": {
         "operationId": "listSchedules",
@@ -362,8 +713,8 @@
         "operationId": "createSchedule",
         "tags": ["Schedules"],
         "summary": "Create a subscription or finite loan",
-        "description": "Required trimmed name, positive integer amount_cents, day_of_month1-31 and real local starts_on in years0000-9999. category_id omission/null/empty string means no category; otherwise Number-converted owned positive safe integer. total_count omission/null creates a subscription; integer1-1200 creates a loan. Amount times loan count must remain a safe integer. Unknown POST fields, including client counters/active, are ignored; initial paid_count=0,active=1. No relative past/future bound is imposed on starts_on, but a computed next_due beyond year9999 returns400 before insertion.",
-        "parameters": [{ "$ref": "#/components/parameters/RequestId" }],
+        "description": "Required trimmed name, positive integer amount_cents, day_of_month1-31 and real local starts_on in years0000-9999. category_id omission/null/empty string means no category; otherwise Number-converted owned positive safe integer. total_count omission/null creates a subscription; integer1-1200 creates a loan. Amount times loan count must remain a safe integer. Unknown POST fields, including client counters/active, are ignored; initial paid_count=0,active=1. No relative past/future bound is imposed on starts_on, but a computed next_due beyond year9999 returns400 before insertion. Optional Idempotency-Key uses a separate account-scoped namespace. Same key and normalized fields replay the original 201 response. Changed fields or a missing original schedule return 409.",
+        "parameters": [{ "$ref": "#/components/parameters/RequestId" }, { "$ref": "#/components/parameters/IdempotencyKey" }],
         "requestBody": {
           "required": true,
           "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ScheduleCreateRequest" } } }
@@ -373,6 +724,7 @@
           "400": { "$ref": "#/components/responses/InvalidRequest" },
           "401": { "$ref": "#/components/responses/Unauthorized" },
           "404": { "$ref": "#/components/responses/NotFound" },
+          "409": { "$ref": "#/components/responses/KeyedConflict" },
           "413": { "$ref": "#/components/responses/PayloadTooLarge" },
           "500": { "$ref": "#/components/responses/InternalError" }
         }
@@ -1143,7 +1495,7 @@
         "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Transaction" } } }
       },
       "KeyedConflict": {
-        "description": "IDEMPOTENCY_CONFLICT for changed canonical payload or IDEMPOTENCY_REPLAY_UNAVAILABLE when the original expense was deleted.",
+        "description": "IDEMPOTENCY_CONFLICT for changed canonical payload or IDEMPOTENCY_REPLAY_UNAVAILABLE when the original record was deleted.",
         "headers": { "X-Request-Id": { "$ref": "#/components/headers/RequestId" } },
         "content": { "application/json": { "schema": { "$ref": "#/components/schemas/KeyedError409" } } }
       },

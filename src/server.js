@@ -78,6 +78,7 @@ app.use('/api/schedules', rememberMount, requireAuth, require('./routes/schedule
 app.use('/api/summary', rememberMount, requireAuth, require('./routes/summary'));
 app.use('/api/settings', rememberMount, requireAuth, require('./routes/settings'));
 app.use('/api/ai', rememberMount, requireAuth, require('./routes/ai'));
+app.use('/api/backup', rememberMount, requireAuth, require('./routes/backup'));
 
 // The app itself. Declared after the API so that no static file can ever
 // shadow an endpoint.

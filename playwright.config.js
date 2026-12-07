@@ -75,6 +75,11 @@ module.exports = defineConfig({
       name: 'desktop-chromium',
       use: { ...devices['Desktop Chrome'] },
     },
+    ...(process.env.WALLET_WEBKIT === '1' ? [{
+      name: 'mobile-webkit',
+      grep: /offline expense survives restart/,
+      use: { ...devices['iPhone 13'] },
+    }] : []),
   ],
 
 });

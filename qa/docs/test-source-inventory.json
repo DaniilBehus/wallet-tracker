@@ -16,7 +16,7 @@
       "REG": 3,
       "CONTRACT": 11
     },
-    "sourceFiles": 139,
+    "sourceFiles": 140,
     "configFiles": 6,
     "sourceFilesByRole": {
       "separate_a11y": 2,
@@ -31,17 +31,17 @@
       "main_load": 3,
       "main_python": 4,
       "main_selenium": 4,
-      "tooling": 13
+      "tooling": 14
     },
     "literalDeclarationsByRole": {
       "separate_a11y": 6,
       "helper": 0,
       "runner": 0,
       "separate_ai": 249,
-      "main_contract": 18,
+      "main_contract": 19,
       "support_control": 135,
       "main_db": 6,
-      "main_browser": 113,
+      "main_browser": 115,
       "provisional_import": 14,
       "main_load": 0,
       "main_python": 17,
@@ -49,7 +49,7 @@
       "tooling": 0
     },
     "parameters": 20,
-    "browserSupportControls": 22
+    "browserSupportControls": 24
   },
   "mainCaseLinks": {
     "TC-API-001": [
@@ -4067,7 +4067,7 @@
       "path": "qa/contract/contract.test.js",
       "role": "main_contract",
       "roleNote": "Node contract: qa/contract/contract.test.js",
-      "sha256": "12a23d1c890639d12408531ed50abdf14e549950e4e293dce44c36df4ee0ecb6",
+      "sha256": "160809b0a24d5650470fe72318fe882369c138e221daeb36c53cf452f58a76d6",
       "declarations": [
         "TC-CONTRACT-001: strict Ajv annotation, formats and non-mutating options",
         "TC-CONTRACT-002: source scanner and inventory negative controls",
@@ -4086,6 +4086,7 @@
         "TC-CONTRACT-IMPORT: real offline preview, confirm, replay and conflict",
         "VALIDATION-CONTROL: safe pagination and owned IDs reject unsafe magnitudes",
         "VALIDATION-CONTROL: nullable text coercion rejects only non-convertible JSON",
+        "support_control: portable backup is scoped, atomic, and repeatable",
         "TC-CONTRACT-011: complete observed matrix, unexercised statuses and log privacy"
       ],
       "links": [
@@ -4182,6 +4183,12 @@
           "scenario": "VALIDATION-CONTROL: nullable text coercion rejects only non-convertible JSON",
           "classification": "support_control",
           "sourceMarker": "VALIDATION-CONTROL: nullable text coercion rejects only non-convertible JSON"
+        },
+        {
+          "scenario": "support_control: portable backup is scoped, atomic, and repeatable",
+          "classification": "support_control",
+          "sourceMarker": "support_control: portable backup is scoped, atomic, and repeatable",
+          "reason": "Checks both portable backup routes with isolated accounts, replay and atomic refusal."
         }
       ],
       "register": null
@@ -4364,7 +4371,7 @@
       "path": "qa/e2e-runner/run.js",
       "role": "runner",
       "roleNote": "Execution orchestrator; not a case: qa/e2e-runner/run.js",
-      "sha256": "2d6c83f8e16547676e6edf492043917707a059291c5a20d825cef3214a157bba",
+      "sha256": "6dd644280f87ef8e0cefc2690af114bc27b7ad1cdfafe934ed6a624f6fa49c61",
       "declarations": [],
       "links": [],
       "parameters": [],
@@ -5007,7 +5014,7 @@
       "path": "qa/e2e/month.spec.js",
       "role": "main_browser",
       "roleNote": "Browser Playwright: qa/e2e/month.spec.js",
-      "sha256": "bc3dbd81fe1010868564ab62bb3ef24fbcd6f330a5cbfbdb8b5dd62d07f99cbc",
+      "sha256": "6b4b6e5114f6a4906fbf5685570947b514f5d45bad049ab914e62e70076d8468",
       "declarations": [
         "support_control: an older JSON body cannot replace a newer Month state",
         "support_control: old 401 after new sign-in cannot sign out or overwrite the new account",
@@ -5031,7 +5038,8 @@
         "over the limit: white bold text on solid red, at 4.5:1",
         "the light palette clears both thresholds too",
         "the limit figure is never framed, and the figures above do not move",
-        "the box fits at 320, 375 and 393 px with the largest amounts"
+        "the box fits at 320, 375 and 393 px with the largest amounts",
+        "support_control: offline expense survives restart and can be restored from its backup"
       ],
       "links": [
         {
@@ -5157,6 +5165,12 @@
           "classification": "support_control",
           "sourceMarker": "support_control: older Month response cannot replace a newer same-screen load",
           "reason": "Controlled pre-repair stale summary regression with an old-callback barrier."
+        },
+        {
+          "scenario": "support_control: offline expense survives restart and can be restored from its backup",
+          "classification": "support_control",
+          "sourceMarker": "support_control: offline expense survives restart and can be restored from its backup",
+          "reason": "Checks real server shutdown, persistence and a round trip through server and fresh browser storage."
         }
       ],
       "register": null
@@ -5319,7 +5333,7 @@
       "path": "qa/e2e/schedules.spec.js",
       "role": "main_browser",
       "roleNote": "Browser Playwright: qa/e2e/schedules.spec.js",
-      "sha256": "958a673c228c35295b183b616f41a0b23c7c0e7c39158eb52b0562a268148fc3",
+      "sha256": "21732d54b15cdac53aa54959c85653eab8ac3f428c2b090de67b4aca5cf1249f",
       "declarations": [
         "support_control: an owned schedule exposes an Edit control",
         "support_control: prefilled edit PATCH persists exact fields on the same schedule without POST",
@@ -5331,6 +5345,7 @@
         "support_control: a late committed PATCH cannot toast or reopen an editor after navigation",
         "support_control: old edit reply cannot affect a newly signed-in account",
         "a subscription is created and listed",
+        "support_control: retry after a lost schedule creation response keeps one schedule",
         "the loan checkbox is the only branch in the form",
         "a loan shows its countdown from the moment it is created",
         "the 31st is accepted and explains itself",
@@ -5437,6 +5452,12 @@
           "classification": "support_control",
           "sourceMarker": "support_control: old edit reply cannot affect a newly signed-in account",
           "reason": "Session ownership after a fresh sign-in."
+        },
+        {
+          "scenario": "support_control: retry after a lost schedule creation response keeps one schedule",
+          "classification": "support_control",
+          "sourceMarker": "support_control: retry after a lost schedule creation response keeps one schedule",
+          "reason": "Checks durable schedule creation replay after the first HTTP response was lost."
         }
       ],
       "register": null
@@ -6564,6 +6585,18 @@
       "register": null
     },
     {
+      "path": "scripts/backup-database.js",
+      "role": "tooling",
+      "roleNote": "Operator tool for verified SQLite snapshots",
+      "sha256": "e1f686954b161b273174d8ee44be85f93a5f448043d502815887cf5608599c6b",
+      "declarations": [],
+      "links": [],
+      "parameters": [],
+      "sourceOnly": [],
+      "otherScenarios": [],
+      "register": null
+    },
+    {
       "path": "scripts/check.js",
       "role": "tooling",
       "roleNote": "Static checker or development tool; not a case: scripts/check.js",
@@ -6711,7 +6744,7 @@
       "path": "scripts/verify-ci.js",
       "role": "runner",
       "roleNote": "Execution orchestrator; not a case: scripts/verify-ci.js",
-      "sha256": "ce6c837971f9c28764a216763dba5478fee17d48d9f3d828fdfa19c2e1d25c12",
+      "sha256": "f1a431bcdada4388d10d233aed758a241be3b2c85e675a297dc150b0ac38d85d",
       "declarations": [],
       "links": [],
       "parameters": [],
@@ -6723,11 +6756,11 @@
   "configs": [
     {
       "path": "package-lock.json",
-      "sha256": "638ae8a66dbe7260ede39f0b00c6d81fa90b52ff61f1237d8e966b18ef9e9991"
+      "sha256": "cac9c433ac41e5a416bf9a458a78eb037bef3be2491d168bdafec6b4ebc913c1"
     },
     {
       "path": "package.json",
-      "sha256": "c04c462574e2b6710545cb56242127fe91a271bc436a9e9db1758087c05a9641"
+      "sha256": "22accea7223d1cb277ac2421da2c7b2074d787fd6bfe6797be335b52dd5e4564"
     },
     {
       "path": "playwright.a11y.config.js",
@@ -6739,7 +6772,7 @@
     },
     {
       "path": "playwright.config.js",
-      "sha256": "6544f3e35d02404934d7ab5f069be5b124d375c129b973f7ca7c3a7559e9896d"
+      "sha256": "e8811c5cb4b6ce546ce5cc49b4c44ec3848dcd059616ea50dc15662d4bbe9ad8"
     },
     {
       "path": "pytest.ini",
@@ -6759,7 +6792,7 @@
     },
     "manifest": {
       "path": "qa/traceability/test-source-manifest.json",
-      "sha256": "ad1950beb91b4e736945a7bc7d1bc49e7eb666a2088fd637508419fd9e8256ca"
+      "sha256": "8df8be9df7fa0642dacea214cd2a0967d72e1ab9756d5c62610a9f827193825d"
     },
     "apiInventory": {
       "path": "qa/docs/postman-api-inventory.json",

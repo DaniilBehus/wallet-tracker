@@ -4,6 +4,8 @@ const { test, expect, eur, eurPattern, eurWithin } = require('./fixtures/wallet'
 const { testCase } = require('./case-link');
 const { MonthPage } = require('./pages/month.page');
 const { AuthPage } = require('./pages/auth.page');
+const { readFile } = require('node:fs/promises');
+const { startServer } = require('../contract/support');
 const { contrastRatio, parseRgb } = require('./support/contrast');
 
 /**
@@ -432,12 +434,13 @@ test.describe('Monthly spending limit', () => {
     await month.goToMonth();
     await expect(month.limit).toHaveText('Set limit');
 
+    await api.setSettings({ monthly_income_cents: 200000 });
     await month.setLimit('60.00');
 
     await expect(month.limit).toHaveText(eurPattern(6000));
     await expect(month.limitStatus).toContainText('Within limit');
     await expect(month.limitStatus).toContainText(eurWithin(1000));
-    expect((await api.settings()).monthly_limit_cents).toBe(6000);
+    expect(await api.settings()).toEqual({ monthly_income_cents: 200000, monthly_limit_cents: 6000 });
   });
 
   test('clearing the field removes the limit and the state line', testCase('TC-E2E-068'), async ({ signedIn, api }) => {
@@ -709,4 +712,54 @@ test.describe('The limit status box (UAT-OBS-01)', () => {
     await expect(month.limitStatus).toHaveText(`Over limit by ${eur(1000000000)}`);
     await expectFits();
   });
+});
+
+test('support_control: offline expense survives restart and can be restored from its backup', async ({ context, browser, baseURL, request, user }) => {
+  const server = await startServer('off');
+  const page = await context.newPage();
+  try {
+    await page.goto(server.baseUrl + '/offline/');
+    await expect(page.getByText('Ready for offline use')).toBeVisible();
+  } finally { await server.stop(); }
+  await page.reload();
+  await page.getByLabel('Amount (€)').fill('6.50');
+  await page.getByLabel('Date', {exact:true}).fill('2026-01-31');
+  await page.getByLabel('Category', {exact:true}).selectOption({label:'Groceries'});
+  await page.getByRole('button', {name:'Save expense'}).click();
+  await expect(page.getByText('Expense saved on this device')).toBeVisible();
+  await page.close();
+
+  const reopened = await context.newPage();
+  await reopened.goto(server.baseUrl + '/offline/');
+  await reopened.getByLabel('View month').fill('2026-01');
+  await expect(reopened.getByRole('listitem')).toHaveCount(1);
+  await expect(reopened.getByText(/€6\.50/, {exact:false}).first()).toBeVisible();
+  const file = reopened.waitForEvent('download');
+  await reopened.getByRole('button', {name:'Download backup'}).click();
+  const archive = await readFile(await (await file).path());
+  const headers = { Authorization: 'Bearer ' + user.token };
+  const upload = await request.post('/api/backup', {
+    headers, data: JSON.parse(archive.toString('utf8')),
+  });
+  expect(upload.status()).toBe(200);
+  expect(await upload.json()).toEqual({restored:true, already_restored:false});
+  const summary = await request.get('/api/summary?month=2026-01', {headers});
+  expect((await summary.json()).total_cents).toBe(650);
+  const serverCopy = await request.get('/api/backup', {headers});
+  expect(serverCopy.status()).toBe(200);
+  const transferred = await serverCopy.body();
+  const destination = await browser.newContext();
+  try {
+    const target = await destination.newPage();
+    await target.goto(baseURL + '/offline/');
+    const picker = target.getByLabel('Restore into a fresh profile');
+    await expect(picker).toBeEnabled();
+    await picker.setInputFiles({name:'wallet-test.json',mimeType:'application/json',buffer:transferred});
+    await expect(target.getByText('Backup restored on this device')).toBeVisible();
+    await picker.setInputFiles({name:'wallet-test.json',mimeType:'application/json',buffer:transferred});
+    await expect(target.getByText('This backup was already restored')).toBeVisible();
+    await target.getByLabel('View month').fill('2026-01');
+    await expect(target.getByRole('listitem')).toHaveCount(1);
+    await expect(target.getByRole('listitem')).toHaveText(/2026-01-31.*Groceries/);
+  } finally { await destination.close(); }
 });

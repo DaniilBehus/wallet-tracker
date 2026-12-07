@@ -63,6 +63,9 @@ jobs:
           cache: npm
       - run: npm ci
 
+      - name: Audit runtime dependencies
+        run: npm audit --omit=dev --audit-level=high
+
       # One source defines the same offline tasks for local and CI. The Newman
       # runner mints its own throwaway secret; no .env or external URL is read.
       - name: Run API verification group
@@ -126,9 +129,11 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
       - run: npm ci
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium
+      - name: Install Chromium and WebKit
+        run: npx playwright install --with-deps chromium webkit
       - name: Run browser and accessibility verification group
+        env:
+          WALLET_WEBKIT: '1'
         run: node scripts/verify-ci.js --group e2e
       - name: Retain browser verification verdict
         if: ${{ !cancelled() }}

@@ -2,11 +2,11 @@
   "schemaVersion": 1,
   "scope": "CURRENT_MAIN_280_AND_SEPARATE_SOURCE_DECLARATIONS_STATIC_ONLY",
   "configs": [
-    { "path": "package-lock.json", "sha256": "638ae8a66dbe7260ede39f0b00c6d81fa90b52ff61f1237d8e966b18ef9e9991" },
-    { "path": "package.json", "sha256": "c04c462574e2b6710545cb56242127fe91a271bc436a9e9db1758087c05a9641" },
+    { "path": "package-lock.json", "sha256": "cac9c433ac41e5a416bf9a458a78eb037bef3be2491d168bdafec6b4ebc913c1" },
+    { "path": "package.json", "sha256": "22accea7223d1cb277ac2421da2c7b2074d787fd6bfe6797be335b52dd5e4564" },
     { "path": "playwright.a11y.config.js", "sha256": "2b8374b8075a590e1cb8fb238d19123cc5d6bb7bc939998eada5ad47a9741d20" },
     { "path": "playwright.ai.config.js", "sha256": "b10dd15fe30f8fe3f1ed16d91fb70f1f7a78d91cad8ffabbf1e324e8c2fe91d5" },
-    { "path": "playwright.config.js", "sha256": "6544f3e35d02404934d7ab5f069be5b124d375c129b973f7ca7c3a7559e9896d" },
+    { "path": "playwright.config.js", "sha256": "e8811c5cb4b6ce546ce5cc49b4c44ec3848dcd059616ea50dc15662d4bbe9ad8" },
     { "path": "pytest.ini", "sha256": "1f474aa208dfd6df07176690edf204afd25c6ace7f81e36b06ee86543b0e865b" }
   ],
   "catalogueRows": {
@@ -2023,7 +2023,7 @@
     },
     {
       "path": "qa/contract/contract.test.js",
-      "sha256": "12a23d1c890639d12408531ed50abdf14e549950e4e293dce44c36df4ee0ecb6",
+      "sha256": "160809b0a24d5650470fe72318fe882369c138e221daeb36c53cf452f58a76d6",
       "role": "main_contract",
       "roleNote": "Node contract: qa/contract/contract.test.js",
       "declarations": [
@@ -2044,6 +2044,7 @@
         "TC-CONTRACT-IMPORT: real offline preview, confirm, replay and conflict",
         "VALIDATION-CONTROL: safe pagination and owned IDs reject unsafe magnitudes",
         "VALIDATION-CONTROL: nullable text coercion rejects only non-convertible JSON",
+        "support_control: portable backup is scoped, atomic, and repeatable",
         "TC-CONTRACT-011: complete observed matrix, unexercised statuses and log privacy"
       ],
       "links": [
@@ -2140,6 +2141,12 @@
           "scenario": "VALIDATION-CONTROL: nullable text coercion rejects only non-convertible JSON",
           "classification": "support_control",
           "sourceMarker": "VALIDATION-CONTROL: nullable text coercion rejects only non-convertible JSON"
+        },
+        {
+          "scenario": "support_control: portable backup is scoped, atomic, and repeatable",
+          "classification": "support_control",
+          "sourceMarker": "support_control: portable backup is scoped, atomic, and repeatable",
+          "reason": "Checks both portable backup routes with isolated accounts, replay and atomic refusal."
         }
       ],
       "register": null
@@ -2320,7 +2327,7 @@
     },
     {
       "path": "qa/e2e-runner/run.js",
-      "sha256": "2d6c83f8e16547676e6edf492043917707a059291c5a20d825cef3214a157bba",
+      "sha256": "6dd644280f87ef8e0cefc2690af114bc27b7ad1cdfafe934ed6a624f6fa49c61",
       "role": "runner",
       "roleNote": "Execution orchestrator; not a case: qa/e2e-runner/run.js",
       "declarations": [],
@@ -2750,14 +2757,14 @@
       "parameters": [],
       "sourceOnly": [],
       "otherScenarios": [
-        { "scenario": "support_control: committed Save with lost answer remains one expense after explicit retry", "classification": "support_control", "sourceMarker": "support_control: committed Save with lost answer remains one expense after explicit retry", "reason": "Real committed-response-withheld Save replay proof, supplemental to the existing tap case." },
-        { "scenario": "support_control: committed final Pay with lost answer replays without another instalment", "classification": "support_control", "sourceMarker": "support_control: committed final Pay with lost answer replays without another instalment", "reason": "Final-loan write recovery is not an existing catalogue case." },
-        { "scenario": "support_control: uncertain Save survives reload and stays hidden from another account", "classification": "support_control", "sourceMarker": "support_control: uncertain Save survives reload and stays hidden from another account", "reason": "Account-scoped pending record restoration control." },
-        { "scenario": "support_control: two deliberate subscription payments have distinct keys and expenses", "classification": "support_control", "sourceMarker": "support_control: two deliberate subscription payments have distinct keys and expenses", "reason": "Distinct user intent must not be deduplicated by matching content." },
-        { "scenario": "support_control: storage failure and malformed success never become an unkeyed write", "classification": "support_control", "sourceMarker": "support_control: storage failure and malformed success never become an unkeyed write", "reason": "Durability and response-shape negative control." },
-        { "scenario": "support_control: old busy cleanup cannot enable a newer account save", "classification": "support_control", "sourceMarker": "support_control: old busy cleanup cannot enable a newer account save", "reason": "Late action-finally owner boundary after session handover." },
-        { "scenario": "support_control: committed Save with a stalled JSON body becomes uncertain at the finite deadline", "classification": "support_control", "sourceMarker": "support_control: committed Save with a stalled JSON body becomes uncertain at the finite deadline", "reason": "Response-body deadline is distinct from receiving headers." },
-        { "scenario": "support_control: malformed stored recovery blocks a new financial write without deleting evidence", "classification": "support_control", "sourceMarker": "support_control: malformed stored recovery blocks a new financial write without deleting evidence", "reason": "Corrupt pending identity must fail closed without erasure." }
+        {"scenario": "support_control: committed Save with lost answer remains one expense after explicit retry", "classification": "support_control", "sourceMarker": "support_control: committed Save with lost answer remains one expense after explicit retry", "reason": "Real committed-response-withheld Save replay proof, supplemental to the existing tap case."},
+        {"scenario": "support_control: committed final Pay with lost answer replays without another instalment", "classification": "support_control", "sourceMarker": "support_control: committed final Pay with lost answer replays without another instalment", "reason": "Final-loan write recovery is not an existing catalogue case."},
+        {"scenario": "support_control: uncertain Save survives reload and stays hidden from another account", "classification": "support_control", "sourceMarker": "support_control: uncertain Save survives reload and stays hidden from another account", "reason": "Account-scoped pending record restoration control."},
+        {"scenario": "support_control: two deliberate subscription payments have distinct keys and expenses", "classification": "support_control", "sourceMarker": "support_control: two deliberate subscription payments have distinct keys and expenses", "reason": "Distinct user intent must not be deduplicated by matching content."},
+        {"scenario": "support_control: storage failure and malformed success never become an unkeyed write", "classification": "support_control", "sourceMarker": "support_control: storage failure and malformed success never become an unkeyed write", "reason": "Durability and response-shape negative control."},
+        {"scenario": "support_control: old busy cleanup cannot enable a newer account save", "classification": "support_control", "sourceMarker": "support_control: old busy cleanup cannot enable a newer account save", "reason": "Late action-finally owner boundary after session handover."},
+        {"scenario": "support_control: committed Save with a stalled JSON body becomes uncertain at the finite deadline", "classification": "support_control", "sourceMarker": "support_control: committed Save with a stalled JSON body becomes uncertain at the finite deadline", "reason": "Response-body deadline is distinct from receiving headers."},
+        {"scenario": "support_control: malformed stored recovery blocks a new financial write without deleting evidence", "classification": "support_control", "sourceMarker": "support_control: malformed stored recovery blocks a new financial write without deleting evidence", "reason": "Corrupt pending identity must fail closed without erasure."}
       ],
       "register": null
     },
@@ -2923,7 +2930,7 @@
     },
     {
       "path": "qa/e2e/month.spec.js",
-      "sha256": "bc3dbd81fe1010868564ab62bb3ef24fbcd6f330a5cbfbdb8b5dd62d07f99cbc",
+      "sha256": "6b4b6e5114f6a4906fbf5685570947b514f5d45bad049ab914e62e70076d8468",
       "role": "main_browser",
       "roleNote": "Browser Playwright: qa/e2e/month.spec.js",
       "declarations": [
@@ -2949,7 +2956,8 @@
         "over the limit: white bold text on solid red, at 4.5:1",
         "the light palette clears both thresholds too",
         "the limit figure is never framed, and the figures above do not move",
-        "the box fits at 320, 375 and 393 px with the largest amounts"
+        "the box fits at 320, 375 and 393 px with the largest amounts",
+        "support_control: offline expense survives restart and can be restored from its backup"
       ],
       "links": [
         {
@@ -3046,11 +3054,17 @@
       "parameters": [],
       "sourceOnly": [],
       "otherScenarios": [
-        { "scenario": "support_control: an older JSON body cannot replace a newer Month state", "classification": "support_control", "sourceMarker": "support_control: an older JSON body cannot replace a newer Month state", "reason": "Delayed body parsing must not bypass newest-load ownership." },
-        { "scenario": "support_control: old 401 after new sign-in cannot sign out or overwrite the new account", "classification": "support_control", "sourceMarker": "support_control: old 401 after new sign-in cannot sign out or overwrite the new account", "reason": "Session/token ownership protects a later authenticated account." },
-        { "scenario": "support_control: an old-session network rejection cannot show an error after new sign-in", "classification": "support_control", "sourceMarker": "support_control: an old-session network rejection cannot show an error after new sign-in", "reason": "An old mutation's rejected fetch must not surface an error in the new account." },
-        { "scenario": "support_control: a left screen ignores late success and error after their bodies settle", "classification": "support_control", "sourceMarker": "support_control: a left screen ignores late success and error after their bodies settle", "reason": "Navigation invalidates stale screen DOM and error callbacks." },
-        { "scenario": "support_control: older Month response cannot replace a newer same-screen load", "classification": "support_control", "sourceMarker": "support_control: older Month response cannot replace a newer same-screen load", "reason": "Controlled pre-repair stale summary regression with an old-callback barrier." }
+        {"scenario": "support_control: an older JSON body cannot replace a newer Month state", "classification": "support_control", "sourceMarker": "support_control: an older JSON body cannot replace a newer Month state", "reason": "Delayed body parsing must not bypass newest-load ownership."},
+        {"scenario": "support_control: old 401 after new sign-in cannot sign out or overwrite the new account", "classification": "support_control", "sourceMarker": "support_control: old 401 after new sign-in cannot sign out or overwrite the new account", "reason": "Session/token ownership protects a later authenticated account."},
+        {"scenario": "support_control: an old-session network rejection cannot show an error after new sign-in", "classification": "support_control", "sourceMarker": "support_control: an old-session network rejection cannot show an error after new sign-in", "reason": "An old mutation's rejected fetch must not surface an error in the new account."},
+        {"scenario": "support_control: a left screen ignores late success and error after their bodies settle", "classification": "support_control", "sourceMarker": "support_control: a left screen ignores late success and error after their bodies settle", "reason": "Navigation invalidates stale screen DOM and error callbacks."},
+        {"scenario": "support_control: older Month response cannot replace a newer same-screen load", "classification": "support_control", "sourceMarker": "support_control: older Month response cannot replace a newer same-screen load", "reason": "Controlled pre-repair stale summary regression with an old-callback barrier."},
+        {
+          "scenario": "support_control: offline expense survives restart and can be restored from its backup",
+          "classification": "support_control",
+          "sourceMarker": "support_control: offline expense survives restart and can be restored from its backup",
+          "reason": "Checks real server shutdown, persistence and a round trip through server and fresh browser storage."
+        }
       ],
       "register": null
     },
@@ -3210,7 +3224,7 @@
     },
     {
       "path": "qa/e2e/schedules.spec.js",
-      "sha256": "958a673c228c35295b183b616f41a0b23c7c0e7c39158eb52b0562a268148fc3",
+      "sha256": "21732d54b15cdac53aa54959c85653eab8ac3f428c2b090de67b4aca5cf1249f",
       "role": "main_browser",
       "roleNote": "Browser Playwright: qa/e2e/schedules.spec.js",
       "declarations": [
@@ -3224,6 +3238,7 @@
         "support_control: a late committed PATCH cannot toast or reopen an editor after navigation",
         "support_control: old edit reply cannot affect a newly signed-in account",
         "a subscription is created and listed",
+        "support_control: retry after a lost schedule creation response keeps one schedule",
         "the loan checkbox is the only branch in the form",
         "a loan shows its countdown from the moment it is created",
         "the 31st is accepted and explains itself",
@@ -3277,15 +3292,21 @@
       "parameters": [],
       "sourceOnly": [],
       "otherScenarios": [
-        { "scenario": "support_control: an owned schedule exposes an Edit control", "classification": "support_control", "sourceMarker": "support_control: an owned schedule exposes an Edit control", "reason": "Pre-repair missing Edit action witness." },
-        { "scenario": "support_control: prefilled edit PATCH persists exact fields on the same schedule without POST", "classification": "support_control", "sourceMarker": "support_control: prefilled edit PATCH persists exact fields on the same schedule without POST", "reason": "Persisted ID, field, method and no-duplicate oracle." },
-        { "scenario": "support_control: Cancel and Escape send no PATCH and restore focus", "classification": "support_control", "sourceMarker": "support_control: Cancel and Escape send no PATCH and restore focus", "reason": "No mutation on dismissal and keyboard focus return." },
-        { "scenario": "support_control: paid-count conflict, equality closure, reopen and subscription conversion persist", "classification": "support_control", "sourceMarker": "support_control: paid-count conflict, equality closure, reopen and subscription conversion persist", "reason": "Stored paid-count and lifecycle transitions through the existing API." },
-        { "scenario": "support_control: invalid edit and a missing-row refusal keep entered values without false success", "classification": "support_control", "sourceMarker": "support_control: invalid edit and a missing-row refusal keep entered values without false success", "reason": "Client validation and explicit 404 UI seam plus real foreign ownership check." },
-        { "scenario": "support_control: narrow-phone edit form remains scrollable and traps keyboard focus", "classification": "support_control", "sourceMarker": "support_control: narrow-phone edit form remains scrollable and traps keyboard focus", "reason": "320-by-568 reachability and Tab containment." },
-        { "scenario": "support_control: committed edit with lost reply stays open and states uncertainty", "classification": "support_control", "sourceMarker": "support_control: committed edit with lost reply stays open and states uncertainty", "reason": "Real committed PATCH with browser reply aborted cannot claim failure or success." },
-        { "scenario": "support_control: a late committed PATCH cannot toast or reopen an editor after navigation", "classification": "support_control", "sourceMarker": "support_control: a late committed PATCH cannot toast or reopen an editor after navigation", "reason": "Old callback cannot mutate a different screen." },
-        { "scenario": "support_control: old edit reply cannot affect a newly signed-in account", "classification": "support_control", "sourceMarker": "support_control: old edit reply cannot affect a newly signed-in account", "reason": "Session ownership after a fresh sign-in." }
+        {"scenario": "support_control: an owned schedule exposes an Edit control", "classification": "support_control", "sourceMarker": "support_control: an owned schedule exposes an Edit control", "reason": "Pre-repair missing Edit action witness."},
+        {"scenario": "support_control: prefilled edit PATCH persists exact fields on the same schedule without POST", "classification": "support_control", "sourceMarker": "support_control: prefilled edit PATCH persists exact fields on the same schedule without POST", "reason": "Persisted ID, field, method and no-duplicate oracle."},
+        {"scenario": "support_control: Cancel and Escape send no PATCH and restore focus", "classification": "support_control", "sourceMarker": "support_control: Cancel and Escape send no PATCH and restore focus", "reason": "No mutation on dismissal and keyboard focus return."},
+        {"scenario": "support_control: paid-count conflict, equality closure, reopen and subscription conversion persist", "classification": "support_control", "sourceMarker": "support_control: paid-count conflict, equality closure, reopen and subscription conversion persist", "reason": "Stored paid-count and lifecycle transitions through the existing API."},
+        {"scenario": "support_control: invalid edit and a missing-row refusal keep entered values without false success", "classification": "support_control", "sourceMarker": "support_control: invalid edit and a missing-row refusal keep entered values without false success", "reason": "Client validation and explicit 404 UI seam plus real foreign ownership check."},
+        {"scenario": "support_control: narrow-phone edit form remains scrollable and traps keyboard focus", "classification": "support_control", "sourceMarker": "support_control: narrow-phone edit form remains scrollable and traps keyboard focus", "reason": "320-by-568 reachability and Tab containment."},
+        {"scenario": "support_control: committed edit with lost reply stays open and states uncertainty", "classification": "support_control", "sourceMarker": "support_control: committed edit with lost reply stays open and states uncertainty", "reason": "Real committed PATCH with browser reply aborted cannot claim failure or success."},
+        {"scenario": "support_control: a late committed PATCH cannot toast or reopen an editor after navigation", "classification": "support_control", "sourceMarker": "support_control: a late committed PATCH cannot toast or reopen an editor after navigation", "reason": "Old callback cannot mutate a different screen."},
+        {"scenario": "support_control: old edit reply cannot affect a newly signed-in account", "classification": "support_control", "sourceMarker": "support_control: old edit reply cannot affect a newly signed-in account", "reason": "Session ownership after a fresh sign-in."},
+        {
+          "scenario": "support_control: retry after a lost schedule creation response keeps one schedule",
+          "classification": "support_control",
+          "sourceMarker": "support_control: retry after a lost schedule creation response keeps one schedule",
+          "reason": "Checks durable schedule creation replay after the first HTTP response was lost."
+        }
       ],
       "register": null
     },
@@ -4412,6 +4433,17 @@
       "register": null
     },
     {
+      "path": "scripts/backup-database.js",
+      "sha256": "e1f686954b161b273174d8ee44be85f93a5f448043d502815887cf5608599c6b",
+      "role": "tooling",
+      "roleNote": "Operator tool for verified SQLite snapshots",
+      "declarations": [],
+      "links": [],
+      "parameters": [],
+      "sourceOnly": [],
+      "otherScenarios": []
+    },
+    {
       "path": "scripts/check.js",
       "sha256": "7088492cfe31fe12d7ebc349811c3be93f3a3baa6dabb1df685c92c8da496f43",
       "role": "tooling",
@@ -4557,7 +4589,7 @@
     },
     {
       "path": "scripts/verify-ci.js",
-      "sha256": "ce6c837971f9c28764a216763dba5478fee17d48d9f3d828fdfa19c2e1d25c12",
+      "sha256": "f1a431bcdada4388d10d233aed758a241be3b2c85e675a297dc150b0ac38d85d",
       "role": "runner",
       "roleNote": "Execution orchestrator; not a case: scripts/verify-ci.js",
       "declarations": [],

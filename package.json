@@ -51,5 +51,8 @@
     "ajv-formats": "3.0.1",
     "newman": "^6.2.2",
     "newman-reporter-htmlextra": "^1.23.1"
+  },
+  "overrides": {
+    "handlebars": "4.7.10"
   }
 }

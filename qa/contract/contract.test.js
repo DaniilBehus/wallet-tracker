@@ -184,6 +184,14 @@ test('TC-CONTRACT-005: settings and overall/category summary state boundaries', 
   await call(off, 'PUT', route, 400, auth({ body: {} }));
   await call(off, 'PUT', route, 400, auth({ body: { monthly_income_cents: -1 } }));
   await call(off, 'PUT', route, 400, auth({ body: { monthly_income_cents: 0, monthly_limit_cents: 100000001 } }));
+  const previous = await call(off, 'GET', route, 200, auth());
+  const newerIncome = previous.body.monthly_income_cents - 200;
+  await call(off, 'PUT', route, 200, auth({ body: { monthly_income_cents: newerIncome } }));
+  for (const limit of [0, null]) {
+    const changed = await call(off, 'PATCH', route, 200, auth({ body: { monthly_limit_cents: limit } }));
+    assert.deepEqual(changed.body, { monthly_income_cents: newerIncome, monthly_limit_cents: limit });
+  }
+  await call(off, 'PATCH', route, 400, auth({ body: {} }));
   const cat = owner.categories[0].id;
   await call(off, 'POST', '/api/transactions', 201, auth({ body: { amount_cents: 100, category_id: cat } }));
   for (const [limit, state] of [[null, 'not_set'], [200, 'within'], [100, 'reached'], [0, 'exceeded']]) {
@@ -356,6 +364,17 @@ test('PAGING-CONTROL: cursor survives earlier mutations and rejects invalid cont
 test('TC-CONTRACT-007: schedules, subscriptions, loans, pay, reopen and ownership', async () => {
   const base = { name: 'Synthetic subscription', amount_cents: 10, day_of_month: 31, starts_on: localToday() };
   const sub = await call(off, 'POST', '/api/schedules', 201, auth({ body: base }));
+  const keyedBody = { ...base, name: 'Synthetic retry' };
+  const headers = { 'Idempotency-Key': 'schedule-retry-test-001' };
+  const created = await call(off, 'POST', '/api/schedules', 201, auth({ body: keyedBody, headers }));
+  const replay = await call(off, 'POST', '/api/schedules', 201, auth({ body: keyedBody, headers }));
+  assert.deepEqual(replay.body, created.body);
+  assert.equal(replay.headers['idempotency-replayed'], 'true');
+  await call(off, 'POST', '/api/schedules', 409, auth({
+    body: { ...keyedBody, name: 'Different schedule' }, headers, code: 'IDEMPOTENCY_CONFLICT',
+  }));
+  const afterReplay = await call(off, 'GET', '/api/schedules', 200, auth());
+  assert.equal(afterReplay.body.filter(row => row.name === keyedBody.name).length, 1);
   assert.equal(sub.body.total_count, null); assert.equal(sub.body.remaining_count, null); assert.equal(sub.body.active, 1);
   const first = await call(off, 'PATCH', `/api/schedules/${sub.body.id}/pay`, 200, auth({ body: { ignored: true } }));
   const second = await call(off, 'PATCH', `/api/schedules/${sub.body.id}/pay`, 200, auth());
@@ -682,6 +701,43 @@ test('VALIDATION-CONTROL: nullable text coercion rejects only non-convertible JS
   const unchanged = await call(off, 'PATCH', `/api/transactions/${target.body.id}`, 200, auth({ body: { amount_cents: 2 } }));
   assert.equal(unchanged.body.note, null);
   assert.deepEqual(failures, [], 'text validation failures (no response bodies printed)');
+});
+
+test('support_control: portable backup is scoped, atomic, and repeatable', async () => {
+  const source = await user(off, 'portable-source');
+  const target = await user(off, 'portable-target');
+  const fresh = await user(off, 'portable-invalid');
+  const sourceAuth = { token: source.token };
+  const targetAuth = { token: target.token };
+  const category = source.categories[0].id;
+  await call(off, 'PATCH', '/api/categories/' + category, 200, { ...sourceAuth, body: {monthly_limit_cents: 0} });
+  await call(off, 'PUT', '/api/settings', 200, { ...sourceAuth, body: {monthly_income_cents: 150000, monthly_limit_cents: 650} });
+  await call(off, 'POST', '/api/transactions', 201, { ...sourceAuth,
+    body: { amount_cents: 650, category_id: category, spent_on: '2026-01-31', note: 'Jan' } });
+  await call(off, 'POST', '/api/transactions', 201, { ...sourceAuth,
+    body: { amount_cents: 320, spent_on: '2026-02-01' } });
+  const doc = (await call(off, 'GET', '/api/backup', 200, sourceAuth)).body;
+  assert.equal(doc.expenses.length, 2);
+  assert.equal(doc.settings.monthly_income_cents, 150000);
+  assert.equal(doc.categories.find(row => row.name === source.categories[0].name).monthly_limit_cents, 0);
+  const empty = (await call(off, 'GET', '/api/backup', 200, {token: fresh.token})).body;
+  const damaged = structuredClone(doc);
+  damaged.expenses[0].category_id = 'missing';
+  await call(off, 'POST', '/api/backup', 400, {token: fresh.token, body: damaged});
+  assert.deepEqual((await call(off, 'GET', '/api/backup', 200, {token: fresh.token})).body, empty);
+  assert.deepEqual((await call(off, 'POST', '/api/backup', 200, { ...targetAuth, body: doc })).body,
+    {restored:true, already_restored:false});
+  assert.deepEqual((await call(off, 'POST', '/api/backup', 200, { ...targetAuth, body: doc })).body,
+    {restored:false, already_restored:true});
+  const restored = (await call(off, 'GET', '/api/backup', 200, targetAuth)).body;
+  assert.deepEqual(restored.settings, doc.settings);
+  assert.equal(restored.expenses.length, doc.expenses.length);
+  assert.equal(restored.expenses.reduce((sum, item) => sum + item.amount_cents, 0), 970);
+  const january = await call(off, 'GET', '/api/summary?month=2026-01', 200, targetAuth);
+  assert.equal(january.body.total_cents, 650);
+  assert.equal(january.body.by_category.find(item => item.name === source.categories[0].name).limit_cents, 0);
+  await call(off, 'POST', '/api/backup', 409, { ...targetAuth, body: empty });
+  await call(off, 'GET', '/api/backup', 401);
 });
 
 test('TC-CONTRACT-011: complete observed matrix, unexercised statuses and log privacy', () => {

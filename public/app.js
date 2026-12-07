@@ -762,6 +762,7 @@
         try {
           const record = JSON.parse(localStorage.getItem(storageKey));
           const routeOK = record.kind === 'save' ? record.route === '/transactions' :
+            record.kind === 'schedule' ? record.route === '/schedules' :
             record.kind === 'pay' && /^\/schedules\/[1-9]\d*\/pay$/.test(record.route);
           if (record.accountSub !== sub ||
               !/^[A-Za-z0-9-]{8,64}$/.test(record.key) ||
@@ -790,6 +791,8 @@
     } catch (_) { return false; }
   }
 
+  const WRITE_LABELS = { save: 'Expense save', pay: 'Schedule payment', schedule: 'Schedule creation' };
+
   function renderWriteRecovery() {
     const box = $('#write-recovery');
     const list = $('#write-recovery-list');
@@ -800,7 +803,7 @@
     for (const record of records) {
       const item = el('div', { className: 'write-recovery__item' });
       const label = record.bad ? 'Recovery data cannot be read. Do not save or pay until you inspect and explicitly discard it.' :
-        `${record.kind === 'save' ? 'Expense save' : 'Schedule payment'}: ${record.status === 'refused' ? refusalText(record) : T.writeUncertain}`;
+        `${WRITE_LABELS[record.kind]}: ${record.status === 'refused' ? refusalText(record) : T.writeUncertain}`;
       item.append(el('p', { textContent: label }));
       const actions = el('div', { className: 'write-recovery__actions' });
       if (!record.bad && record.status !== 'refused') {
@@ -833,6 +836,12 @@
         result.category_id === record.body.category_id &&
         result.spent_on === record.body.spent_on && result.note === record.body.note;
     }
+    if (record.kind === 'schedule') {
+      return Number.isSafeInteger(result.id) && result.id > 0 &&
+        result.name === record.body.name && result.amount_cents === record.body.amount_cents &&
+        result.category_id === record.body.category_id && result.day_of_month === record.body.day_of_month &&
+        result.starts_on === record.body.starts_on && result.total_count === (record.body.total_count ?? null);
+    }
     const total = record.body.expected_total_count;
     return Number.isSafeInteger(result.transaction_id) && result.transaction_id > 0 &&
       result.paid_count === record.body.expected_paid_count + 1 &&
@@ -854,7 +863,7 @@
     await withBusy(button, async () => {
       try {
         const result = await api(record.route, {
-          method: record.kind === 'save' ? 'POST' : 'PATCH', body: record.body,
+          method: record.kind === 'pay' ? 'PATCH' : 'POST', body: record.body,
           headers: { 'Idempotency-Key': record.key },
         });
         if (epoch !== state.sessionEpoch || token !== state.token) return;
@@ -865,6 +874,14 @@
         if (record.kind === 'save') {
           toastOk(T.saved(formatMoney(record.body.amount_cents)));
           if (state.screen === 'add') clearAmount();
+        } else if (record.kind === 'schedule') {
+          toastOk(T.scheduleAdded(result.name));
+          if (state.screen === 'schedules') {
+            $('#schedule-form').reset();
+            $('#total-count-field').hidden = true;
+            $('#schedule-day-hint').textContent = '';
+            loadSchedules();
+          }
         } else {
           toastOk(T.paid(record.body.expected_name));
           if (state.screen === 'upcoming') {
@@ -1458,8 +1475,8 @@
     await withBusy($('[data-testid="limit-save"]'), async () => {
       try {
         await api('/settings', {
-          method: 'PUT',
-          body: { monthly_income_cents: state.incomeCents, monthly_limit_cents: cents },
+          method: 'PATCH',
+          body: { monthly_limit_cents: cents },
         });
         toastOk(cents === null ? T.limitCleared : T.limitSaved);
         closeLimitForm();
@@ -1839,18 +1856,8 @@
     };
     if (isLoan) body.total_count = totalCount;
 
-    await withBusy(form.querySelector('[data-testid="schedule-save-btn"]'), async () => {
-      try {
-        const created = await api('/schedules', { method: 'POST', body });
-        toastOk(T.scheduleAdded(created.name));
-        form.reset();
-        $('#total-count-field').hidden = true;
-        $('#schedule-day-hint').textContent = '';
-        await loadSchedules();
-      } catch (err) {
-        toastErr(messageFor(err), err);
-      }
-    });
+    const record = prepareWrite('schedule', '/schedules', body);
+    if (record) await sendWrite(record, form.querySelector('[data-testid="schedule-save-btn"]'));
   }
 
   // ============================================================== NAVIGATION
@@ -1975,7 +1982,48 @@
     refreshMonth: () => { if (state.screen === 'month') loadMonth(); },
   };
 
+  function bindBackup() {
+    const downloadButton = $('#backup-download');
+    const picker = $('#backup-file');
+    downloadButton.addEventListener('click', () => withBusy(downloadButton, async () => {
+      const session = state.sessionEpoch;
+      try {
+        const data = await api('/backup');
+        if (session !== state.sessionEpoch) return;
+        const url = URL.createObjectURL(new Blob([JSON.stringify(data)], {type: 'application/json'}));
+        const link = el('a', {href: url, download: 'wallet-portable-v1.json'});
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 30000);
+      } catch (error) {
+        if (session === state.sessionEpoch) toastErr(messageFor(error), error);
+      }
+    }, 'Preparing backup…'));
+    picker.addEventListener('change', async () => {
+      const file = picker.files[0];
+      picker.value = '';
+      if (!file || state.busy) return;
+      if (file.size > 90 * 1024) return toastErr('Backup exceeds the portable size limit');
+      const session = state.sessionEpoch;
+      await withBusy(picker, async () => {
+        try {
+          const data = JSON.parse(await file.text());
+          if (session !== state.sessionEpoch) return;
+          const result = await api('/backup', {method: 'POST', body: data});
+          if (session !== state.sessionEpoch) return;
+          await reloadCategories();
+          await loadMonth();
+          if (session === state.sessionEpoch) toastOk(result.already_restored ? 'Already restored' : 'Backup restored');
+        } catch (error) {
+          if (session === state.sessionEpoch) toastErr(error instanceof SyntaxError ? 'Invalid backup file' : error.message, error);
+        }
+      }, 'Restoring…');
+    });
+  }
+
   function bindEvents() {
+    bindBackup();
     window.addEventListener('storage', event => {
       if (event.key && event.key.startsWith(WRITE_PREFIX)) renderWriteRecovery();
     });
