@@ -5014,7 +5014,7 @@
       "path": "qa/e2e/month.spec.js",
       "role": "main_browser",
       "roleNote": "Browser Playwright: qa/e2e/month.spec.js",
-      "sha256": "bd9adb5f0c8658d2917cfd943a136d64cab8790874c31f38dc6e2314b4a01248",
+      "sha256": "b41d48f04df9f96cb99124ab1cb57d1f41ffa0715db465956300810a001d62d3",
       "declarations": [
         "support_control: an older JSON body cannot replace a newer Month state",
         "support_control: old 401 after new sign-in cannot sign out or overwrite the new account",
@@ -6799,7 +6799,7 @@
     },
     "manifest": {
       "path": "qa/traceability/test-source-manifest.json",
-      "sha256": "21db64d3cf5be31b52fcc084a6ac08defe425db6ab2a42703418cd35a53812fa"
+      "sha256": "6c2d755e4876056fdf6e859fb811e1d82b36c31b9f405faa402664273da0325e"
     },
     "apiInventory": {
       "path": "qa/docs/postman-api-inventory.json",

@@ -844,7 +844,14 @@ test('support_control: interrupted offline cache update preserves the installed 
     await page.reload();
     await expect(page.getByRole('button', {name:'Save expense'})).toBeEnabled();
   } finally {
-    await page.close();
-    await new Promise(resolve => server.close(resolve));
+    try {
+      await page.close();
+    } finally {
+      // A discarded cache fetch can leave a keep-alive socket on older Node.
+      await new Promise((resolve, reject) => {
+        server.close(error => error ? reject(error) : resolve());
+        server.closeAllConnections();
+      });
+    }
   }
 });
