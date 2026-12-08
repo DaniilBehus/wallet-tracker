@@ -103,3 +103,19 @@ CREATE TABLE IF NOT EXISTS transaction_requests (
   created_at     TEXT    NOT NULL DEFAULT (datetime('now')),
   PRIMARY KEY (user_id, operation_key)
 );
+
+-- Schedule creation has its own account-scoped key space.
+CREATE TABLE IF NOT EXISTS schedule_create_requests (
+  user_id        INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  operation_key  TEXT NOT NULL,
+  payload_hash   TEXT NOT NULL,
+  schedule_id    INTEGER NOT NULL,
+  response_json  TEXT NOT NULL,
+  PRIMARY KEY (user_id, operation_key)
+);
+
+CREATE TABLE IF NOT EXISTS portable_backup_restores (
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  digest TEXT NOT NULL,
+  PRIMARY KEY (user_id, digest)
+);

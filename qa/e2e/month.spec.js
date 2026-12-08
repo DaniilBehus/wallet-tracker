@@ -4,6 +4,10 @@ const { test, expect, eur, eurPattern, eurWithin } = require('./fixtures/wallet'
 const { testCase } = require('./case-link');
 const { MonthPage } = require('./pages/month.page');
 const { AuthPage } = require('./pages/auth.page');
+const { readFile } = require('node:fs/promises');
+const { createServer } = require('node:http');
+const path = require('node:path');
+const { startServer } = require('../contract/support');
 const { contrastRatio, parseRgb } = require('./support/contrast');
 
 /**
@@ -432,12 +436,13 @@ test.describe('Monthly spending limit', () => {
     await month.goToMonth();
     await expect(month.limit).toHaveText('Set limit');
 
+    await api.setSettings({ monthly_income_cents: 200000 });
     await month.setLimit('60.00');
 
     await expect(month.limit).toHaveText(eurPattern(6000));
     await expect(month.limitStatus).toContainText('Within limit');
     await expect(month.limitStatus).toContainText(eurWithin(1000));
-    expect((await api.settings()).monthly_limit_cents).toBe(6000);
+    expect(await api.settings()).toEqual({ monthly_income_cents: 200000, monthly_limit_cents: 6000 });
   });
 
   test('clearing the field removes the limit and the state line', testCase('TC-E2E-068'), async ({ signedIn, api }) => {
@@ -709,4 +714,144 @@ test.describe('The limit status box (UAT-OBS-01)', () => {
     await expect(month.limitStatus).toHaveText(`Over limit by ${eur(1000000000)}`);
     await expectFits();
   });
+});
+
+test('support_control: offline expense survives restart and can be restored from its backup', async ({ context, browser, baseURL, request, user }) => {
+  const server = await startServer('off');
+  const page = await context.newPage();
+  try {
+    await page.goto(server.baseUrl + '/offline/');
+    await expect(page.getByText('Ready for offline use')).toBeVisible();
+  } finally { await server.stop(); }
+  await page.reload();
+  await page.getByLabel('Amount (€)').fill('6.50');
+  await page.getByLabel('Date', {exact:true}).fill('2026-01-31');
+  await page.getByLabel('Category', {exact:true}).selectOption({label:'Groceries'});
+  const save = page.getByRole('button', {name:'Save expense'});
+  await page.evaluate(() => {
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function () {
+      IDBObjectStore.prototype.put = put;
+      this.transaction.abort();
+    };
+  });
+  await save.click();
+  await expect(page.getByRole('alert')).toHaveText('The local data could not be saved');
+  await expect(page.getByLabel('Amount (€)')).toHaveValue('6.50');
+  await expect(page.getByRole('listitem')).toHaveCount(0);
+  await save.click();
+  await expect(page.getByText('Expense saved on this device')).toBeVisible();
+  await page.close();
+
+  const reopened = await context.newPage();
+  await reopened.goto(server.baseUrl + '/offline/');
+  await reopened.getByLabel('View month').fill('2026-01');
+  await expect(reopened.getByRole('listitem')).toHaveCount(1);
+  await expect(reopened.getByText(/€6\.50/, {exact:false}).first()).toBeVisible();
+  const file = reopened.waitForEvent('download');
+  await reopened.getByRole('button', {name:'Download backup'}).click();
+  const archive = await readFile(await (await file).path());
+  const headers = { Authorization: 'Bearer ' + user.token };
+  const upload = await request.post('/api/backup', {
+    headers, data: JSON.parse(archive.toString('utf8')),
+  });
+  expect(upload.status()).toBe(200);
+  expect(await upload.json()).toEqual({restored:true, already_restored:false});
+  const summary = await request.get('/api/summary?month=2026-01', {headers});
+  expect((await summary.json()).total_cents).toBe(650);
+  const serverCopy = await request.get('/api/backup', {headers});
+  expect(serverCopy.status()).toBe(200);
+  const transferred = await serverCopy.body();
+  const destination = await browser.newContext();
+  try {
+    const target = await destination.newPage();
+    await target.goto(baseURL + '/offline/');
+    const picker = target.getByLabel('Restore into a fresh profile');
+    await expect(picker).toBeEnabled();
+    await picker.setInputFiles({name:'wallet-test.json',mimeType:'application/json',buffer:transferred});
+    await expect(target.getByText('Backup restored on this device')).toBeVisible();
+    await picker.setInputFiles({name:'wallet-test.json',mimeType:'application/json',buffer:transferred});
+    await expect(target.getByText('This backup was already restored')).toBeVisible();
+    await target.getByLabel('View month').fill('2026-01');
+    await expect(target.getByRole('listitem')).toHaveCount(1);
+    await expect(target.getByRole('listitem')).toHaveText(/2026-01-31.*Groceries/);
+  } finally { await destination.close(); }
+});
+
+test('support_control: interrupted offline cache update preserves the installed build', async ({ context }) => {
+  const root = path.resolve(__dirname, '../../public');
+  const assets = new Map([
+    ['/offline/', ['offline/index.html', 'text/html']],
+    ['/offline/sw.js', ['offline/sw.js', 'text/javascript']],
+    ['/offline/offline.js', ['offline/offline.js', 'text/javascript']],
+    ['/offline/backup-format.js', ['offline/backup-format.js', 'text/javascript']],
+    ['/offline/offline.css', ['offline/offline.css', 'text/css']],
+    ['/offline/manifest.json', ['offline/manifest.json', 'application/manifest+json']],
+    ['/offline/icon.png', ['offline/icon.png', 'image/png']],
+    ['/theme.css', ['theme.css', 'text/css']],
+    ['/icon.svg', ['icon.svg', 'image/svg+xml']],
+  ]);
+  let interrupted = false;
+  let unavailable = false;
+  let failedAsset = false;
+  const server = createServer(async (req, res) => {
+    const asset = assets.get(req.url);
+    if (!asset || unavailable) return res.writeHead(503).end();
+    if (interrupted && req.url === '/offline/offline.js') {
+      failedAsset = true;
+      return res.writeHead(503).end();
+    }
+    const [file, type] = asset;
+    try {
+      let content = await readFile(path.join(root, file));
+      if (interrupted && req.url === '/offline/sw.js') {
+        content = content.toString().replace(/const version = '[^']+';/, "const version = 'wallet-offline-interrupted-test';");
+      }
+      res.writeHead(200, {'Content-Type': type, 'Cache-Control': 'no-store'}).end(content);
+    } catch { res.writeHead(500).end(); }
+  });
+  await new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', resolve);
+  });
+  const page = await context.newPage();
+  try {
+    await page.goto('http://127.0.0.1:' + server.address().port + '/offline/');
+    await expect(page.getByText('Ready for offline use')).toBeVisible();
+    const cacheNames = () => page.evaluate(() => caches.keys());
+    const installedCaches = await cacheNames();
+    expect(installedCaches).toHaveLength(1);
+    interrupted = true;
+    await page.evaluate(async () => {
+      const registration = await navigator.serviceWorker.ready;
+      await new Promise((resolve, reject) => {
+        registration.addEventListener('updatefound', () => {
+          const worker = registration.installing;
+          if (!worker) return reject(new Error('Missing installing worker'));
+          function check() {
+            if (worker.state === 'redundant') resolve();
+            if (worker.state === 'installed' || worker.state === 'activated') reject(new Error('Incomplete build installed'));
+          }
+          worker.addEventListener('statechange', check);
+          check();
+        }, {once: true});
+        registration.update().catch(reject);
+      });
+    });
+    expect(failedAsset).toBe(true);
+    expect(await cacheNames()).toEqual(installedCaches);
+    unavailable = true;
+    await page.reload();
+    await expect(page.getByRole('button', {name:'Save expense'})).toBeEnabled();
+  } finally {
+    try {
+      await page.close();
+    } finally {
+      // A discarded cache fetch can leave a keep-alive socket on older Node.
+      await new Promise((resolve, reject) => {
+        server.close(error => error ? reject(error) : resolve());
+        server.closeAllConnections();
+      });
+    }
+  }
 });

@@ -1,0 +1,14 @@
+{
+  "id": "/offline/",
+  "name": "Wallet Offline",
+  "short_name": "Wallet",
+  "start_url": "/offline/",
+  "scope": "/offline/",
+  "display": "standalone",
+  "background_color": "#071c1b",
+  "theme_color": "#071c1b",
+  "icons": [
+    { "src": "./icon.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "../icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

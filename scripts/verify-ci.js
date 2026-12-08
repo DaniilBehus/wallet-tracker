@@ -40,6 +40,7 @@ function safeChildEnv(source = process.env) {
   }
   // CI affects Playwright retry/forbidOnly; never inherit provider or DB env.
   if (source.GITHUB_ACTIONS === 'true') out.CI = 'true';
+  if (source.WALLET_WEBKIT === '1') out.WALLET_WEBKIT = '1';
   out.WALLET_AI_MODE = 'off';
   out.WALLET_AI_EVAL_LIVE = 'false';
   return out;

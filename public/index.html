@@ -103,6 +103,13 @@
 
   <!-- --------------------------------------------------- 6.2 This month -->
   <section id="screen-month" class="screen" aria-label="This month" hidden>
+    <details class="wallet-backup">
+      <summary>Backup and offline Wallet</summary>
+      <button id="backup-download" type="button" class="btn">Download backup</button>
+      <label for="backup-file">Restore into a fresh account</label>
+      <input id="backup-file" type="file" accept=".json,application/json">
+      <a href="/offline/">Open Wallet Offline</a>
+    </details>
     <header class="screen__head screen__head--month" data-testid="month-head">
       <div class="overview">
         <!-- Drawn by hand in SVG, no library (D-022). One arc per category,

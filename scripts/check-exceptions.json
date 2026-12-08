@@ -10,7 +10,15 @@
     "An exception records a current static gap and a specific limitation; it",
     "does not prove that a runtime behavior is impossible to test."
   ],
-  "C6": [],
+  "C6": [
+    {"item": "GET /api/backup", "reason": "The Postman-only inventory has no declaration. The real HTTP contract suite verifies the portable backup round trip and refusals."},
+    {"item": "POST /api/backup", "reason": "The Postman-only inventory has no declaration. The real HTTP contract suite verifies the portable backup round trip and refusals."},
+
+    {
+      "item": "PATCH /api/settings",
+      "reason": "The Postman-only static inventory has no declaration for this endpoint. TC-CONTRACT-005 exercises it on the real server, and TC-E2E-067 checks the form against a stale income value."
+    }
+  ],
   "C7": [],
   "C8": [
     {
