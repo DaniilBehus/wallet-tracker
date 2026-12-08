@@ -5,6 +5,8 @@ const { testCase } = require('./case-link');
 const { MonthPage } = require('./pages/month.page');
 const { AuthPage } = require('./pages/auth.page');
 const { readFile } = require('node:fs/promises');
+const { createServer } = require('node:http');
+const path = require('node:path');
 const { startServer } = require('../contract/support');
 const { contrastRatio, parseRgb } = require('./support/contrast');
 
@@ -725,7 +727,19 @@ test('support_control: offline expense survives restart and can be restored from
   await page.getByLabel('Amount (€)').fill('6.50');
   await page.getByLabel('Date', {exact:true}).fill('2026-01-31');
   await page.getByLabel('Category', {exact:true}).selectOption({label:'Groceries'});
-  await page.getByRole('button', {name:'Save expense'}).click();
+  const save = page.getByRole('button', {name:'Save expense'});
+  await page.evaluate(() => {
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function () {
+      IDBObjectStore.prototype.put = put;
+      this.transaction.abort();
+    };
+  });
+  await save.click();
+  await expect(page.getByRole('alert')).toHaveText('The local data could not be saved');
+  await expect(page.getByLabel('Amount (€)')).toHaveValue('6.50');
+  await expect(page.getByRole('listitem')).toHaveCount(0);
+  await save.click();
   await expect(page.getByText('Expense saved on this device')).toBeVisible();
   await page.close();
 
@@ -762,4 +776,75 @@ test('support_control: offline expense survives restart and can be restored from
     await expect(target.getByRole('listitem')).toHaveCount(1);
     await expect(target.getByRole('listitem')).toHaveText(/2026-01-31.*Groceries/);
   } finally { await destination.close(); }
+});
+
+test('support_control: interrupted offline cache update preserves the installed build', async ({ context }) => {
+  const root = path.resolve(__dirname, '../../public');
+  const assets = new Map([
+    ['/offline/', ['offline/index.html', 'text/html']],
+    ['/offline/sw.js', ['offline/sw.js', 'text/javascript']],
+    ['/offline/offline.js', ['offline/offline.js', 'text/javascript']],
+    ['/offline/backup-format.js', ['offline/backup-format.js', 'text/javascript']],
+    ['/offline/offline.css', ['offline/offline.css', 'text/css']],
+    ['/offline/manifest.json', ['offline/manifest.json', 'application/manifest+json']],
+    ['/offline/icon.png', ['offline/icon.png', 'image/png']],
+    ['/theme.css', ['theme.css', 'text/css']],
+    ['/icon.svg', ['icon.svg', 'image/svg+xml']],
+  ]);
+  let interrupted = false;
+  let unavailable = false;
+  let failedAsset = false;
+  const server = createServer(async (req, res) => {
+    const asset = assets.get(req.url);
+    if (!asset || unavailable) return res.writeHead(503).end();
+    if (interrupted && req.url === '/offline/offline.js') {
+      failedAsset = true;
+      return res.writeHead(503).end();
+    }
+    const [file, type] = asset;
+    try {
+      let content = await readFile(path.join(root, file));
+      if (interrupted && req.url === '/offline/sw.js') {
+        content = content.toString().replace(/const version = '[^']+';/, "const version = 'wallet-offline-interrupted-test';");
+      }
+      res.writeHead(200, {'Content-Type': type, 'Cache-Control': 'no-store'}).end(content);
+    } catch { res.writeHead(500).end(); }
+  });
+  await new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', resolve);
+  });
+  const page = await context.newPage();
+  try {
+    await page.goto('http://127.0.0.1:' + server.address().port + '/offline/');
+    await expect(page.getByText('Ready for offline use')).toBeVisible();
+    const cacheNames = () => page.evaluate(() => caches.keys());
+    const installedCaches = await cacheNames();
+    expect(installedCaches).toHaveLength(1);
+    interrupted = true;
+    await page.evaluate(async () => {
+      const registration = await navigator.serviceWorker.ready;
+      await new Promise((resolve, reject) => {
+        registration.addEventListener('updatefound', () => {
+          const worker = registration.installing;
+          if (!worker) return reject(new Error('Missing installing worker'));
+          function check() {
+            if (worker.state === 'redundant') resolve();
+            if (worker.state === 'installed' || worker.state === 'activated') reject(new Error('Incomplete build installed'));
+          }
+          worker.addEventListener('statechange', check);
+          check();
+        }, {once: true});
+        registration.update().catch(reject);
+      });
+    });
+    expect(failedAsset).toBe(true);
+    expect(await cacheNames()).toEqual(installedCaches);
+    unavailable = true;
+    await page.reload();
+    await expect(page.getByRole('button', {name:'Save expense'})).toBeEnabled();
+  } finally {
+    await page.close();
+    await new Promise(resolve => server.close(resolve));
+  }
 });

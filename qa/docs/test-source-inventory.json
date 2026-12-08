@@ -41,7 +41,7 @@
       "main_contract": 19,
       "support_control": 135,
       "main_db": 6,
-      "main_browser": 115,
+      "main_browser": 116,
       "provisional_import": 14,
       "main_load": 0,
       "main_python": 17,
@@ -49,7 +49,7 @@
       "tooling": 0
     },
     "parameters": 20,
-    "browserSupportControls": 24
+    "browserSupportControls": 25
   },
   "mainCaseLinks": {
     "TC-API-001": [
@@ -5014,7 +5014,7 @@
       "path": "qa/e2e/month.spec.js",
       "role": "main_browser",
       "roleNote": "Browser Playwright: qa/e2e/month.spec.js",
-      "sha256": "6b4b6e5114f6a4906fbf5685570947b514f5d45bad049ab914e62e70076d8468",
+      "sha256": "bd9adb5f0c8658d2917cfd943a136d64cab8790874c31f38dc6e2314b4a01248",
       "declarations": [
         "support_control: an older JSON body cannot replace a newer Month state",
         "support_control: old 401 after new sign-in cannot sign out or overwrite the new account",
@@ -5039,7 +5039,8 @@
         "the light palette clears both thresholds too",
         "the limit figure is never framed, and the figures above do not move",
         "the box fits at 320, 375 and 393 px with the largest amounts",
-        "support_control: offline expense survives restart and can be restored from its backup"
+        "support_control: offline expense survives restart and can be restored from its backup",
+        "support_control: interrupted offline cache update preserves the installed build"
       ],
       "links": [
         {
@@ -5171,6 +5172,12 @@
           "classification": "support_control",
           "sourceMarker": "support_control: offline expense survives restart and can be restored from its backup",
           "reason": "Checks real server shutdown, persistence and a round trip through server and fresh browser storage."
+        },
+        {
+          "scenario": "support_control: interrupted offline cache update preserves the installed build",
+          "classification": "support_control",
+          "sourceMarker": "support_control: interrupted offline cache update preserves the installed build",
+          "reason": "Interrupts a real service worker install with a failed asset and confirms the previous offline shell still loads."
         }
       ],
       "register": null
@@ -6792,7 +6799,7 @@
     },
     "manifest": {
       "path": "qa/traceability/test-source-manifest.json",
-      "sha256": "8df8be9df7fa0642dacea214cd2a0967d72e1ab9756d5c62610a9f827193825d"
+      "sha256": "21db64d3cf5be31b52fcc084a6ac08defe425db6ab2a42703418cd35a53812fa"
     },
     "apiInventory": {
       "path": "qa/docs/postman-api-inventory.json",

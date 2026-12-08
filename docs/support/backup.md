@@ -13,7 +13,9 @@ destination and recognises the same restore after restart.
 
 For Wallet Offline on iPhone, open the deployed HTTPS address ending in
 `/offline/`, wait for **Ready for offline use**, and add it to the Home Screen.
-Keep the origin stable across updates. Test with sample data in airplane mode
+Keep the origin stable across updates. Increment the cache revision in
+`public/offline/sw.js` whenever a precached file changes. Publish the entire
+static package together so its service worker can install a complete revision. Test with sample data in airplane mode
 before relying on it. Export copies periodically to Files. The phone pilot can
 add expenses, view monthly totals and transfer files. Schedule payments and AI
 remain features of the server version.

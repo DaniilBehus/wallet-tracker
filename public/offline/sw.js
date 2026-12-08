@@ -1,11 +1,20 @@
 'use strict';
 
-const version = 'wallet-offline-v1';
+// Advance this revision whenever any precached asset changes.
+const version = 'wallet-offline-v2';
 const assets = ['./', './offline.js', './offline.css', './backup-format.js', './manifest.json',
   './icon.png', '../icon.svg', '../theme.css'].map(asset => new URL(asset, self.registration.scope).href);
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(version).then(cache => cache.addAll(assets)));
+  event.waitUntil((async () => {
+    const cache = await caches.open(version);
+    try {
+      await cache.addAll(assets.map(url => new Request(url, { cache: 'reload' })));
+    } catch (error) {
+      await caches.delete(version);
+      throw error;
+    }
+  })());
 });
 self.addEventListener('activate', event => event.waitUntil((async () => {
   for (const key of await caches.keys()) {
