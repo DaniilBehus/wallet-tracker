@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "scope": "CURRENT_MAIN_280_AND_SEPARATE_SOURCE_DECLARATIONS_STATIC_ONLY",
   "configs": [
-    { "path": "package-lock.json", "sha256": "cac9c433ac41e5a416bf9a458a78eb037bef3be2491d168bdafec6b4ebc913c1" },
-    { "path": "package.json", "sha256": "22accea7223d1cb277ac2421da2c7b2074d787fd6bfe6797be335b52dd5e4564" },
+    { "path": "package-lock.json", "sha256": "8b672b37d2efa98acecbc923f2ac5e7a3febea7d1dee4bee60a3b54054eaa3af" },
+    { "path": "package.json", "sha256": "ab1e831f415bad03eac886d7a30c4582544d09586a7fb466812eba8aa5c3dbe2" },
     { "path": "playwright.a11y.config.js", "sha256": "2b8374b8075a590e1cb8fb238d19123cc5d6bb7bc939998eada5ad47a9741d20" },
     { "path": "playwright.ai.config.js", "sha256": "b10dd15fe30f8fe3f1ed16d91fb70f1f7a78d91cad8ffabbf1e324e8c2fe91d5" },
     { "path": "playwright.config.js", "sha256": "e8811c5cb4b6ce546ce5cc49b4c44ec3848dcd059616ea50dc15662d4bbe9ad8" },

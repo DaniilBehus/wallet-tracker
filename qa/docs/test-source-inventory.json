@@ -6763,11 +6763,11 @@
   "configs": [
     {
       "path": "package-lock.json",
-      "sha256": "cac9c433ac41e5a416bf9a458a78eb037bef3be2491d168bdafec6b4ebc913c1"
+      "sha256": "8b672b37d2efa98acecbc923f2ac5e7a3febea7d1dee4bee60a3b54054eaa3af"
     },
     {
       "path": "package.json",
-      "sha256": "22accea7223d1cb277ac2421da2c7b2074d787fd6bfe6797be335b52dd5e4564"
+      "sha256": "ab1e831f415bad03eac886d7a30c4582544d09586a7fb466812eba8aa5c3dbe2"
     },
     {
       "path": "playwright.a11y.config.js",
@@ -6799,7 +6799,7 @@
     },
     "manifest": {
       "path": "qa/traceability/test-source-manifest.json",
-      "sha256": "6c2d755e4876056fdf6e859fb811e1d82b36c31b9f405faa402664273da0325e"
+      "sha256": "af24da9482039087e5dba67424c9afaf2a9ced90b3344314ae1e21e21631b451"
     },
     "apiInventory": {
       "path": "qa/docs/postman-api-inventory.json",
