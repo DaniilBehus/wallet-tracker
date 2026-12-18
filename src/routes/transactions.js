@@ -120,7 +120,22 @@ router.post('/', (req, res) => {
   res.status(201).json(created);
 });
 
-// GET /api/transactions?from=&to=&category_id=&limit=&offset= or paging=cursor
+// SQLite lower() is ASCII-only. Fold both sides in JS and let instr treat % and _ literally.
+// Greek final sigma depends on the surrounding letters, which a substring can omit.
+function foldNote(text) {
+  return text === null ? null : text.normalize('NFC').toLowerCase().replace(/ς/g, 'σ');
+}
+db.function('wallet_fold_note', { deterministic: true }, foldNote);
+
+function amountBound(value, field) {
+  if (value === undefined) return null;
+  if (typeof value !== 'string' || !/^\d+$/.test(value)) {
+    throw v.badRequest(field + ' must contain only decimal digits');
+  }
+  return v.positiveIntParam(value, { field, max: v.MAX_AMOUNT_CENTS });
+}
+
+// GET /api/transactions with offset or cursor pagination
 router.get('/', (req, res) => {
   const thisMonth = monthBounds(currentMonth());
 
@@ -152,6 +167,29 @@ router.get('/', (req, res) => {
     categoryContext = categoryId === null ? 'none' : categoryId;
   }
 
+  const { q = '', min_amount_cents, max_amount_cents } = req.query;
+  if (typeof q !== 'string' || Array.from(q.trim()).length > 100) {
+    throw v.badRequest('q must be a single search term of at most 100 characters');
+  }
+  const search = foldNote(q.trim());
+  const minimum = amountBound(min_amount_cents, 'min_amount_cents');
+  const maximum = amountBound(max_amount_cents, 'max_amount_cents');
+  if (minimum !== null && maximum !== null && minimum > maximum) {
+    throw v.badRequest('min_amount_cents must not exceed max_amount_cents');
+  }
+  if (minimum !== null) {
+    where.push('amount_cents >= ?');
+    params.push(minimum);
+  }
+  if (maximum !== null) {
+    where.push('amount_cents <= ?');
+    params.push(maximum);
+  }
+  if (search) {
+    where.push('instr(wallet_fold_note(note), ?) > 0');
+    params.push(search);
+  }
+
   const clause = where.join(' AND ');
   const total = db
     .prepare(`SELECT COUNT(*) AS n FROM transactions WHERE ${clause}`)
@@ -159,6 +197,11 @@ router.get('/', (req, res) => {
 
   if (cursorMode) {
     const context = { userId: req.userId, from, to, category: categoryContext };
+    if (search || minimum !== null || maximum !== null) {
+      // Bound the token size even for a 100-character multibyte note query.
+      context.searchKey = crypto.createHash('sha256')
+        .update(JSON.stringify([search, minimum, maximum])).digest('base64url');
+    }
     const boundary = req.query.cursor === undefined ? null : decodeCursor(req.query.cursor, context);
     const cursorClause = boundary ? ' AND (spent_on < ? OR (spent_on = ? AND id < ?))' : '';
     const cursorParams = boundary ? [boundary.spent_on, boundary.spent_on, boundary.id] : [];

@@ -1,10 +1,25 @@
+**English** · [Slovenčina](../../locales/sk/docs/support/backup.md)
+
 # Wallet backups and offline use
 
 Open **This month → Backup and offline Wallet** in the server app. A portable
 JSON file contains one account's categories, manual expenses, income and limits.
-It holds no login credentials. Treat it as private financial data. Version 1
-supports files up to 90 KiB. Profiles containing schedules or linked payments
-need the full SQLite copy below.
+It holds no login credentials. Treat it as private financial data. Profiles
+containing schedules or linked payments need the full SQLite copy below.
+
+Both apps read the same version 1 JSON structure. Choose the restore destination
+according to the size of the downloaded file.
+
+- Up to 90 KiB, restore `wallet-portable-v1.json` in either app.
+- Above 90 KiB, restore `wallet-offline-v1.json` in Wallet Offline. The server
+  keeps its 90 KiB transfer limit.
+
+Wallet Offline saves a complete profile of up to 8 MiB of UTF-8 JSON, 10,000
+expenses and 500 categories. The first limit reached applies. The byte cap
+bounds the memory needed to read a whole file on a phone. Local saves and
+restores use the same cap so each saved profile fits in a single backup.
+If a new expense would exceed a limit, the previous profile stays intact.
+Download it before making further changes.
 
 To restore a portable file, open **Restore into a fresh account** in Wallet or
 **Restore into a fresh profile** in Wallet Offline. Wallet validates the whole

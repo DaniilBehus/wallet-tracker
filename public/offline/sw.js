@@ -1,7 +1,7 @@
 'use strict';
 
 // Advance this revision whenever any precached asset changes.
-const version = 'wallet-offline-v2';
+const version = 'wallet-offline-v3';
 const assets = ['./', './offline.js', './offline.css', './backup-format.js', './manifest.json',
   './icon.png', '../icon.svg', '../theme.css'].map(asset => new URL(asset, self.registration.scope).href);
 

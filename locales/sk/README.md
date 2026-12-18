@@ -133,6 +133,8 @@ Správa rozlišuje zaznamenané lokálne výsledky od reprodukovateľných kontr
 <a id="quick-start"></a>
 ## Rýchly štart
 
+V časti **Month → Search & filter** môžete kombinovať text poznámky, kategóriu, dátumy v aktuálnom mesiaci a rozsah súm. Počet zhôd zohľadňuje filtre na všetkých stranách. Graf a súčet zahŕňajú celý mesiac. Tlačidlom **Reset** opäť zobrazíte všetky výdavky. Limity súborov a postup obnovy nájdete v [príručke zálohovania a používania offline](docs/support/backup.md).
+
 **Vyžaduje stabilný Node.js `^22.14.0 || >=23.6.0` s Node-API 10+.** Nainštalovaná väzba SQLite potrebuje Node-API 10; staršie verzie 22.x a 23.0–23.5 sú odmietnuté pred načítaním natívneho modulu. Na bežné použitie zvoľte aktuálne opravené podporované vydanie LTS; presné pripnutie 22.14.0 v CI je kontrola minimálnej kompatibility, nie bezpečnostné odporúčanie. Naklonujte repozitár a nainštalujte uzamknuté závislosti:
 
 ```bash

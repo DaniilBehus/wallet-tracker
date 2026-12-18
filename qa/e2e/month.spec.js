@@ -855,3 +855,58 @@ test('support_control: interrupted offline cache update preserves the installed 
     }
   }
 });
+
+test('support_control: a large offline profile can grow and restore beyond the portable limit', async ({ page, browser, baseURL }) => {
+  const snapshot = {
+    format: 'wallet-portable',
+    version: 1,
+    categories: [],
+    settings: { monthly_income_cents: 0, monthly_limit_cents: null },
+    expenses: Array.from({ length: 800 }, (_, index) => ({
+      id: 'local:' + index,
+      category_id: null,
+      spent_on: '2026-01-10',
+      amount_cents: 100,
+      note: 'Synthetic purchase for archive size verification',
+    })),
+  };
+  const input = Buffer.from(JSON.stringify(snapshot));
+  expect(input.byteLength).toBeGreaterThan(90 * 1024);
+  await page.goto('/offline/');
+  const picker = page.getByLabel('Restore into a fresh profile');
+  await expect(picker).toBeEnabled();
+  await picker.setInputFiles({ name: 'large.json', mimeType: 'application/json', buffer: input });
+  await expect(page.getByText('Backup restored on this device')).toBeVisible();
+  await page.getByLabel('Amount (€)').fill('6.50');
+  await page.getByLabel('Date', { exact: true }).fill('2026-01-31');
+  await page.getByRole('button', { name: 'Save expense' }).click();
+  await expect(page.getByText('Expense saved on this device')).toBeVisible();
+  const pending = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download backup' }).click();
+  const file = await pending;
+  expect(file.suggestedFilename()).toBe('wallet-offline-v1.json');
+  const bytes = await readFile(await file.path());
+  const exported = JSON.parse(bytes.toString('utf8'));
+  expect(exported.expenses).toHaveLength(801);
+  expect(exported.expenses.reduce((sum, row) => sum + row.amount_cents, 0)).toBe(80650);
+
+  const destination = await browser.newContext();
+  try {
+    const restored = await destination.newPage();
+    await restored.goto(baseURL + '/offline/');
+    const restore = restored.getByLabel('Restore into a fresh profile');
+    await expect(restore).toBeEnabled();
+    await restore.setInputFiles({ name: file.suggestedFilename(), mimeType: 'application/json', buffer: bytes });
+    await expect(restored.getByText('Backup restored on this device')).toBeVisible();
+    await restored.reload();
+    await expect(restore).toBeEnabled();
+    await restored.getByLabel('View month').fill('2026-01');
+    await expect(restored.getByRole('listitem')).toHaveCount(801);
+    const total = await restored.evaluate(() => new Intl.NumberFormat(navigator.language, {
+      style: 'currency', currency: 'EUR',
+    }).format(806.5));
+    await expect(restored.getByText(total, { exact: true })).toBeVisible();
+  } finally {
+    await destination.close();
+  }
+});

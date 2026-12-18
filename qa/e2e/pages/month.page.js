@@ -58,6 +58,16 @@ class MonthPage extends BasePage {
 
     // Paging the month list (D-031).
     this.loadMore = page.getByTestId('tx-load-more');
+    this.filterToggle = page.getByTestId('tx-filter-toggle');
+    this.filterNote = page.getByTestId('tx-filter-note');
+    this.filterCategory = page.getByTestId('tx-filter-category');
+    this.filterFrom = page.getByTestId('tx-filter-from');
+    this.filterTo = page.getByTestId('tx-filter-to');
+    this.filterMin = page.getByTestId('tx-filter-min');
+    this.filterMax = page.getByTestId('tx-filter-max');
+    this.filterApply = page.getByTestId('tx-filter-apply');
+    this.filterReset = page.getByTestId('tx-filter-reset');
+    this.filterCount = page.getByRole('status', { name: 'Expense count' });
     this.count = page.getByTestId('tx-count');
   }
 

@@ -252,6 +252,47 @@ test('TC-CONTRACT-006: expenses, filters, strict PATCH, keyed replay and empty20
   await call(off, 'DELETE', `/api/transactions/${id}`, 204, auth());
 });
 
+test('support_control: literal note and amount search shares filters across transaction pages', async () => {
+  const account = await user(off, 'note-search');
+  const token = account.token;
+  const category = account.categories[0].id;
+  const date = localToday();
+  const note = 'За ЇЖУ · ČAJ 50%_off ΟΣΑ';
+  const create = async (amount, text, categoryId = category) => {
+    const body = { amount_cents: amount, note: text, category_id: categoryId, spent_on: date };
+    return (await call(off, 'POST', '/api/transactions', 201, { token, body })).body.id;
+  };
+  const lower = await create(200, note);
+  const upper = await create(300, note);
+  await create(199, note);
+  await create(301, note);
+  await create(225, 'За ЇЖУ · ČAJ 50XYoff');
+  await create(225, note, null);
+  const phrase = encodeURIComponent('  їжу · čaj 50%_  ');
+  const filters = `from=${date}&to=${date}&category_id=${category}&q=${phrase}&min_amount_cents=200&max_amount_cents=300`;
+  const list = async (query, status = 200) =>
+    (await call(off, 'GET', '/api/transactions?' + query, status, { token })).body;
+  assert.equal((await list('q=' + encodeURIComponent('ΟΣ'))).total, 5);
+  const first = await list(filters + '&paging=cursor&limit=1');
+  assert.equal(first.total, 2);
+  assert.deepEqual(first.items.map(row => row.id), [upper]);
+  const continuation = '&paging=cursor&limit=1&cursor=' + first.next_cursor;
+  const last = await list(filters + continuation);
+  assert.deepEqual(last.items.map(row => row.id), [lower]);
+  assert.equal(last.next_cursor, null);
+  const offset = await list(filters + '&offset=1&limit=1');
+  assert.deepEqual(offset, { items: last.items, total: 2 });
+  for (const changed of [filters.replace(phrase, 'coffee'), filters.replace('=200&', '=199&'),
+    filters.replace('=300', '=301')]) {
+    await list(changed + continuation, 400);
+  }
+  for (const invalid of ['min_amount_cents=10&max_amount_cents=9', 'min_amount_cents=-1',
+    'max_amount_cents=100000001', 'q=1&q=2', 'q=' + 'x'.repeat(101)]) {
+    await list(invalid, 400);
+  }
+  assert.equal((await list('q=%20&min_amount_cents=0&max_amount_cents=100000000')).total, 6);
+});
+
 test('PAGING-CONTROL: legacy offset drift after insertion and deletion', async () => {
   const category = await call(off, 'POST', '/api/categories', 201,
     auth({ body: { name: `Offset witness ${crypto.randomUUID()}` } }));

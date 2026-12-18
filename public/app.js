@@ -80,6 +80,14 @@
     // month
     thisMonth: 'This month',
     noExpenses: 'No expenses this month yet',
+    noMatches: 'No expenses match these filters.',
+    allCategories: 'All categories',
+    matchCount: count => count === 1 ? '1 match' : count + ' matches',
+    expenseCount: count => count === 1 ? '1 expense' : count + ' expenses',
+    filterNoteTooLong: 'Search notes with up to 100 characters.',
+    filterDateRange: 'Choose an end date on or after the start date.',
+    filterAmount: 'Enter an amount from €0 to €1,000,000 with up to two decimal places.',
+    filterAmountRange: 'Maximum must be at least the minimum.',
     uncategorised: 'Uncategorised',
     deleted: 'Expense deleted',
     deleteExpense: (what) => `Delete expense ${what}`,
@@ -304,6 +312,10 @@
 
   // =================================================================== STATE
 
+  function emptyMonth() {
+    return { items: [], total: 0, cursor: null, editing: null, filters: {}, period: null, loading: false };
+  }
+
   const state = {
     token: null,
     screen: 'add',
@@ -319,7 +331,7 @@
     readGeneration: { month: 0, upcoming: 0, schedules: 0, categories: 0 },
     // Cursor continuation keeps unseen surviving rows stable across earlier
     // insertions/deletions; a changed total triggers one bounded restart.
-    month: { items: [], total: 0, cursor: null, editing: null },
+    month: emptyMonth(),
     // Incremented whenever a session starts or ends. A response that belongs
     // to an older epoch belongs to somebody who is no longer signed in here,
     // and must not be applied — or sign out whoever is (spec/ai-expense-entry.md).
@@ -524,6 +536,14 @@
     renderWriteRecovery();
     state.categories = [];
     state.categoryById = new Map();
+    state.month = emptyMonth();
+    $('#tx-filters').reset();
+    $('#tx-filter-category').replaceChildren();
+    showFilterPanel(false);
+    $('#tx-filter-toggle').classList.remove('is-filtered');
+    $('#tx-filter-count').textContent = '';
+    $('#tx-load-more').disabled = false;
+    $('#tx-more-wrap').hidden = true;
     clearAmount();
     $('#app').hidden = true;
     $('#nav').hidden = true;
@@ -934,7 +954,98 @@
 
   // ====================================================== 6.2 · THIS MONTH
 
-  async function loadMonth() {
+  // Keep the accepted selection separate from the form draft. Pagination and
+  // refreshes after edits must use the same criteria as the visible rows.
+  function transactionsPath(filters, cursor) {
+    const params = new URLSearchParams({ paging: 'cursor', limit: PAGE_SIZE, ...filters });
+    if (cursor) params.set('cursor', cursor);
+    return '/transactions?' + params;
+  }
+
+  function showFilterPanel(open) {
+    const form = $('#tx-filters');
+    const toggle = $('#tx-filter-toggle');
+    const filters = state.month.filters;
+    form.hidden = !open;
+    toggle.setAttribute('aria-expanded', String(open));
+    $('#tx-filter-error').hidden = true;
+    $('#tx-filter-reset').hidden = !open && Object.keys(filters).length === 0;
+    if (!open) return;
+
+    const category = $('#tx-filter-category');
+    category.replaceChildren(new Option(T.allCategories, ''));
+    for (const row of state.categories) category.add(new Option(row.name, String(row.id)));
+    category.value = filters.category_id || '';
+    $('#tx-filter-note').value = filters.q || '';
+    const month = state.month.period || todayIso().slice(0, 7);
+    const [year, number] = month.split('-').map(Number);
+    for (const key of ['from', 'to']) {
+      const field = $('#tx-filter-' + key);
+      field.min = month + '-01';
+      field.max = month + '-' + daysInMonth(year, number);
+      field.value = filters[key] || '';
+    }
+    for (const key of ['min', 'max']) {
+      const cents = filters[key + '_amount_cents'];
+      $('#tx-filter-' + key).value = cents === undefined ? '' : centsToInput(cents);
+    }
+    $('#tx-filter-note').focus();
+  }
+
+  function filterError(field, message) {
+    const error = $('#tx-filter-error');
+    error.textContent = message;
+    error.hidden = false;
+    field.focus();
+  }
+
+  function submitFilters(event) {
+    event.preventDefault();
+    const filters = {};
+    const note = $('#tx-filter-note');
+    const term = note.value.trim();
+    if (Array.from(term).length > 100) return filterError(note, T.filterNoteTooLong);
+    if (term) filters.q = term;
+    const category = $('#tx-filter-category').value;
+    if (category) filters.category_id = category;
+    for (const key of ['from', 'to']) {
+      const date = $('#tx-filter-' + key).value;
+      if (date) filters[key] = date;
+    }
+    if (filters.from && filters.to && filters.from > filters.to) {
+      return filterError($('#tx-filter-to'), T.filterDateRange);
+    }
+    for (const key of ['min', 'max']) {
+      const field = $('#tx-filter-' + key);
+      if (!field.value.trim()) continue;
+      const cents = parseAmountToCents(field.value);
+      if (cents === null || cents > MAX_AMOUNT_CENTS) return filterError(field, T.filterAmount);
+      filters[key + '_amount_cents'] = cents;
+    }
+    if (filters.min_amount_cents > filters.max_amount_cents) {
+      return filterError($('#tx-filter-max'), T.filterAmountRange);
+    }
+    applyFilters(filters);
+  }
+
+  async function applyFilters(filters) {
+    $('#tx-filter-error').hidden = true;
+    if (await loadMonth(filters)) {
+      showFilterPanel(false);
+      $('#tx-filter-toggle').focus();
+    }
+  }
+
+  function renderFilterCount() {
+    const { filters, total } = state.month;
+    const active = Object.keys(filters).length > 0;
+    $('#tx-filter-toggle').classList.toggle('is-filtered', active);
+    $('#tx-filter-reset').hidden = !active && $('#tx-filters').hidden;
+    $('#tx-filter-count').textContent = active ? T.matchCount(total) : T.expenseCount(total);
+  }
+
+  async function loadMonth(filters = state.month.filters) {
+    state.month.loading = true;
     const bars = $('#category-bars');
     const list = $('#tx-list');
     const generation = ++state.readGeneration.month;
@@ -945,16 +1056,34 @@
 
     let summary, transactions;
     try {
-      [summary, transactions] = await Promise.all([
-        api('/summary'),
-        api(`/transactions?paging=cursor&limit=${PAGE_SIZE}`),
-      ]);
+      if (filters.from || filters.to) {
+        // The server owns the calendar month. A tab left open across midnight
+        // must never pair last month's dates with the new month's overview.
+        summary = await api('/summary');
+        if (!current()) return;
+        const period = (filters.from || filters.to).slice(0, 7);
+        if (period !== summary.month) {
+          filters = { ...filters };
+          delete filters.from;
+          delete filters.to;
+        }
+        transactions = await api(transactionsPath(filters));
+      } else {
+        [summary, transactions] = await Promise.all([
+          api('/summary'),
+          api(transactionsPath(filters)),
+        ]);
+      }
     } catch (err) {
       if (current()) toastErr(messageFor(err), err);
       return;
+    } finally {
+      if (current()) state.month.loading = false;
     }
     if (!current()) return;
 
+    state.month.period = summary.month;
+    state.month.filters = filters;
     state.incomeCents = summary.income_cents;
     state.limitCents = summary.limit_cents;
     state.month.items = transactions.items;
@@ -964,12 +1093,14 @@
     renderOverview(summary);
     renderCategoryBars(bars, summary);
     renderTransactions(list, state.month.items);
+    renderFilterCount();
     renderLoadMore();
+    return true;
   }
 
   /** Append a stable keyset page, or restart once when the live total changed. */
   async function loadMoreTransactions() {
-    if (state.busy || !state.month.cursor) return;
+    if (state.busy || state.month.loading || !state.month.cursor) return;
     const generation = state.readGeneration.month;
     const epoch = state.sessionEpoch;
     const token = state.token;
@@ -977,9 +1108,7 @@
       state.sessionEpoch === epoch && state.token === token && state.screen === 'month';
     await withBusy($('#tx-load-more'), async () => {
       try {
-        const next = await api(
-          `/transactions?paging=cursor&limit=${PAGE_SIZE}&cursor=${encodeURIComponent(state.month.cursor)}`
-        );
+        const next = await api(transactionsPath(state.month.filters, state.month.cursor));
         if (!current()) return;
         if (next.total !== state.month.total) {
           // A second tab changed the set. Never append a stale page or report
@@ -1197,7 +1326,8 @@
     container.textContent = '';
 
     if (items.length === 0) {
-      container.append(el('p', { className: 'empty', textContent: T.noExpenses }));
+      const empty = Object.keys(state.month.filters).length ? T.noMatches : T.noExpenses;
+      container.append(el('p', { className: 'empty', textContent: empty }));
       return;
     }
 
@@ -1885,6 +2015,7 @@
     // Otherwise the form is still open when Month is opened again, showing an
     // edit nobody started.
     if (state.screen === 'month' && name !== 'month') {
+      showFilterPanel(false);
       closeIncomeForm();
       // The editor is a sibling of the nav now, not a child of the month
       // screen, so hiding the screen no longer hides it.
@@ -2013,7 +2144,8 @@
           const result = await api('/backup', {method: 'POST', body: data});
           if (session !== state.sessionEpoch) return;
           await reloadCategories();
-          await loadMonth();
+          showFilterPanel(false);
+          await loadMonth({});
           if (session === state.sessionEpoch) toastOk(result.already_restored ? 'Already restored' : 'Backup restored');
         } catch (error) {
           if (session === state.sessionEpoch) toastErr(error instanceof SyntaxError ? 'Invalid backup file' : error.message, error);
@@ -2111,6 +2243,16 @@
       }
     });
 
+    $('#tx-filter-toggle').addEventListener('click', () => showFilterPanel($('#tx-filters').hidden));
+    $('#tx-filters').addEventListener('submit', submitFilters);
+    $('#tx-filters').addEventListener('keydown', event => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        showFilterPanel(false);
+        $('#tx-filter-toggle').focus();
+      }
+    });
+    $('#tx-filter-reset').addEventListener('click', () => applyFilters({}));
     $('#tx-load-more').addEventListener('click', loadMoreTransactions);
     $('#tx-edit-cancel').addEventListener('click', dismissTransactionEditor);
     $('#tx-edit-form').addEventListener('submit', submitTransactionEdit);

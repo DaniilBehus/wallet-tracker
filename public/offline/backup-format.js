@@ -3,7 +3,10 @@
 (function expose(root) {
   const format = 'wallet-portable';
   const version = 1;
+  // The server accepts small portable files. Offline profiles have a separate
+  // bound so every committed profile can still be exported and restored whole.
   const maxBytes = 90 * 1024;
+  const maxOfflineBytes = 8 * 1024 * 1024;
   const maxCents = 100000000;
 
   function object(value, keys, label) {
@@ -44,7 +47,7 @@
     return rows.sort((a, b) => a.id === b.id ? 0 : a.id < b.id ? -1 : 1);
   }
 
-  function validate(value) {
+  function validateArchive(value, byteLimit, sizeError) {
     object(value, ['format', 'version', 'categories', 'expenses', 'settings'], 'backup');
     if (value.format !== format || value.version !== version) throw new Error('Unsupported backup format');
     if (!Array.isArray(value.categories) || !Array.isArray(value.expenses) ||
@@ -75,11 +78,19 @@
     const canonical = {format, version, categories: ordered(categories), expenses: ordered(expenses), settings: {
       monthly_income_cents: cents(settings.monthly_income_cents), monthly_limit_cents: limit(settings.monthly_limit_cents),
     }};
-    if (new TextEncoder().encode(JSON.stringify(canonical)).length > maxBytes) throw new Error('Backup exceeds the portable size limit');
+    if (new TextEncoder().encode(JSON.stringify(canonical)).length > byteLimit) throw new Error(sizeError);
     return canonical;
   }
 
-  const api = {validate, format, version, maxBytes, maxCents};
+  function validate(value) {
+    return validateArchive(value, maxBytes, 'Backup exceeds the portable size limit');
+  }
+
+  function validateOffline(value) {
+    return validateArchive(value, maxOfflineBytes, 'This profile exceeds the 8 MiB offline limit');
+  }
+
+  const api = {validate, validateOffline, format, version, maxBytes, maxOfflineBytes, maxCents};
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.WalletBackup = api;
 })(globalThis);

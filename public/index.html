@@ -193,17 +193,57 @@
       <div id="category-bars" class="bars" role="list" aria-label="Share by category">
         <!-- category-bar-{id}, rendered by app.js -->
       </div>
-      <div id="tx-list" class="txlist">
-        <!-- tx-row-{id}, rendered by app.js -->
-      </div>
+      <div class="month-expenses">
+        <div class="tx-filter-bar">
+          <button type="button" class="tx-filter-toggle" id="tx-filter-toggle" data-testid="tx-filter-toggle"
+                  aria-expanded="false" aria-controls="tx-filters">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+              <circle cx="10" cy="10" r="6.5"></circle><path d="m15 15 6 6"></path>
+            </svg>
+            Search &amp; filter
+          </button>
+          <span id="tx-filter-count" role="status" aria-label="Expense count"></span>
+          <button type="button" class="btn--link" id="tx-filter-reset" data-testid="tx-filter-reset" hidden>Reset</button>
+        </div>
+        <form class="tx-filters" id="tx-filters" aria-label="Filter this month’s expenses" autocomplete="off" hidden>
+          <label class="field tx-filters__wide">
+            <span class="field__label">Search notes</span>
+            <input id="tx-filter-note" data-testid="tx-filter-note" type="search" enterkeyhint="search">
+          </label>
+          <label class="field tx-filters__wide">
+            <span class="field__label">Category</span>
+            <select id="tx-filter-category" data-testid="tx-filter-category"></select>
+          </label>
+          <label class="field">
+            <span class="field__label">From</span>
+            <input id="tx-filter-from" data-testid="tx-filter-from" type="date">
+          </label>
+          <label class="field">
+            <span class="field__label">To</span>
+            <input id="tx-filter-to" data-testid="tx-filter-to" type="date">
+          </label>
+          <label class="field">
+            <span class="field__label">Min (€)</span>
+            <input id="tx-filter-min" data-testid="tx-filter-min" inputmode="decimal" type="text">
+          </label>
+          <label class="field">
+            <span class="field__label">Max (€)</span>
+            <input id="tx-filter-max" data-testid="tx-filter-max" inputmode="decimal" type="text">
+          </label>
+          <p class="tx-filters__wide" id="tx-filter-error" role="alert" hidden></p>
+          <button type="submit" class="btn btn--primary tx-filters__wide" id="tx-filter-apply" data-testid="tx-filter-apply">Apply</button>
+        </form>
+        <div id="tx-list" class="txlist">
+          <!-- tx-row-{id}, rendered by app.js -->
+        </div>
 
-      <!-- Pagination (D-031). Hidden whenever the month fits on one page,
-           which is the ordinary case. -->
-      <div class="loadmore" id="tx-more-wrap" hidden>
-        <button type="button" class="btn" id="tx-load-more" data-testid="tx-load-more">
-          Show more
-        </button>
-        <p class="loadmore__count" id="tx-count" data-testid="tx-count"></p>
+        <!-- Pagination (D-031). Hidden whenever the selection fits on one page. -->
+        <div class="loadmore" id="tx-more-wrap" hidden>
+          <button type="button" class="btn" id="tx-load-more" data-testid="tx-load-more">
+            Show more
+          </button>
+          <p class="loadmore__count" id="tx-count" data-testid="tx-count"></p>
+        </div>
       </div>
     </div>
 

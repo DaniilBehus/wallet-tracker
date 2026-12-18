@@ -2023,7 +2023,7 @@
     },
     {
       "path": "qa/contract/contract.test.js",
-      "sha256": "160809b0a24d5650470fe72318fe882369c138e221daeb36c53cf452f58a76d6",
+      "sha256": "45a2ca05f629321184acda12a52fbe19a6fba6c53e2a1fce1b0cb84f00f75fce",
       "role": "main_contract",
       "roleNote": "Node contract: qa/contract/contract.test.js",
       "declarations": [
@@ -2033,6 +2033,7 @@
         "TC-CONTRACT-004: categories, trim/coercion, null/zero/bounds and ownership",
         "TC-CONTRACT-005: settings and overall/category summary state boundaries",
         "TC-CONTRACT-006: expenses, filters, strict PATCH, keyed replay and empty204",
+        "support_control: literal note and amount search shares filters across transaction pages",
         "PAGING-CONTROL: legacy offset drift after insertion and deletion",
         "PAGING-CONTROL: cursor survives earlier mutations and rejects invalid contexts",
         "TC-CONTRACT-007: schedules, subscriptions, loans, pay, reopen and ownership",
@@ -2107,6 +2108,7 @@
       "parameters": [],
       "sourceOnly": [],
       "otherScenarios": [
+        {"scenario":"support_control: literal note and amount search shares filters across transaction pages","classification":"support_control","sourceMarker":"support_control: literal note and amount search shares filters across transaction pages","reason":"Literal note, amount filters and cursor context."},
         {
           "scenario": "PAGING-CONTROL: legacy offset drift after insertion and deletion",
           "classification": "support_control",
@@ -2930,7 +2932,7 @@
     },
     {
       "path": "qa/e2e/month.spec.js",
-      "sha256": "b41d48f04df9f96cb99124ab1cb57d1f41ffa0715db465956300810a001d62d3",
+      "sha256": "feda7e77b6640b7e82aab00455cdce07f1eb0df5cbb82e558e125d9439767ed0",
       "role": "main_browser",
       "roleNote": "Browser Playwright: qa/e2e/month.spec.js",
       "declarations": [
@@ -2958,7 +2960,8 @@
         "the limit figure is never framed, and the figures above do not move",
         "the box fits at 320, 375 and 393 px with the largest amounts",
         "support_control: offline expense survives restart and can be restored from its backup",
-        "support_control: interrupted offline cache update preserves the installed build"
+        "support_control: interrupted offline cache update preserves the installed build",
+        "support_control: a large offline profile can grow and restore beyond the portable limit"
       ],
       "links": [
         {
@@ -3055,6 +3058,7 @@
       "parameters": [],
       "sourceOnly": [],
       "otherScenarios": [
+        {"scenario":"support_control: a large offline profile can grow and restore beyond the portable limit","classification":"support_control","sourceMarker":"support_control: a large offline profile can grow and restore beyond the portable limit","reason":"An offline archive larger than the server transfer limit remains fully restorable."},
         {"scenario": "support_control: an older JSON body cannot replace a newer Month state", "classification": "support_control", "sourceMarker": "support_control: an older JSON body cannot replace a newer Month state", "reason": "Delayed body parsing must not bypass newest-load ownership."},
         {"scenario": "support_control: old 401 after new sign-in cannot sign out or overwrite the new account", "classification": "support_control", "sourceMarker": "support_control: old 401 after new sign-in cannot sign out or overwrite the new account", "reason": "Session/token ownership protects a later authenticated account."},
         {"scenario": "support_control: an old-session network rejection cannot show an error after new sign-in", "classification": "support_control", "sourceMarker": "support_control: an old-session network rejection cannot show an error after new sign-in", "reason": "An old mutation's rejected fetch must not surface an error in the new account."},
@@ -3120,7 +3124,7 @@
     },
     {
       "path": "qa/e2e/pages/month.page.js",
-      "sha256": "9a25bccf72fefcfae0689100408e3eafcd96c2cb4e7e7c9da592a10b88bf53e6",
+      "sha256": "0a44742e749d5786f973cdca5ed748fba88d55424219316083ecb8b9604066c4",
       "role": "helper",
       "roleNote": "Shared fixture/page/support helper; not a case: qa/e2e/pages/month.page.js",
       "declarations": [],
@@ -3156,14 +3160,15 @@
     },
     {
       "path": "qa/e2e/pagination.spec.js",
-      "sha256": "9280c1684d4a3d4f2c970dcb9c555c01abe07b66ef5cb9a260f2c5edf1ebd361",
+      "sha256": "77be62e4ca560447888a2ac8152bc9af2e83f84895465264bf39618c95a890c6",
       "role": "main_browser",
       "roleNote": "Browser Playwright: qa/e2e/pagination.spec.js",
       "declarations": [
         "a month that fits on one page shows no paging controls",
         "one row past the page size brings the control out",
         "201 expenses — the old cap — all reachable, and the total agrees",
-        "the count stays honest after a row is deleted"
+        "the count stays honest after a row is deleted",
+        "support_control: Month search filters every page and preserves the full monthly total"
       ],
       "links": [
         {
@@ -3189,7 +3194,9 @@
       ],
       "parameters": [],
       "sourceOnly": [],
-      "otherScenarios": [],
+      "otherScenarios": [
+        {"scenario":"support_control: Month search filters every page and preserves the full monthly total","classification":"support_control","sourceMarker":"support_control: Month search filters every page and preserves the full monthly total","reason":"Search remains active while paging and does not change the monthly summary."}
+      ],
       "register": null
     },
     {

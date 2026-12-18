@@ -1,8 +1,8 @@
 **English** · [Slovenčina](../../locales/sk/docs/support/README.md)
 
-
-- [Backups, recovery and offline use](backup.md)
 # Support pack
+
+[Backups, recovery and offline use](backup.md)
 
 [← README](../../README.md) · [Runbook](runbook.md) · [SQL diagnostics](sql-diagnostics.md) · [Log exercise](log-exercise.md)
 

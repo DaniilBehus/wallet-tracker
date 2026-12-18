@@ -116,7 +116,7 @@ async function start() {
         amount_cents: amountToCents(field('amount').value), spent_on: field('date').value,
         note: field('note').value.trim() || null};
       current = await update(profile, previous => ({...previous,
-        archive: backup.validate({...previous.archive, expenses: [...previous.archive.expenses, row]})}));
+        archive: backup.validateOffline({...previous.archive, expenses: [...previous.archive.expenses, row]})}));
       month.value = row.spent_on.slice(0, 7);
       field('amount').value = '';
       field('note').value = '';
@@ -128,15 +128,16 @@ async function start() {
   $('export').addEventListener('click', () => act(async () => {
     current = await update(profile);
     const file = new Blob([JSON.stringify(current.archive)], {type: 'application/json'});
+    const offlineOnly = file.size > backup.maxBytes;
     const url = URL.createObjectURL(file);
     const download = document.createElement('a');
     download.href = url;
-    download.download = 'wallet-portable-v1.json';
+    download.download = offlineOnly ? 'wallet-offline-v1.json' : 'wallet-portable-v1.json';
     document.body.append(download);
     download.click();
     download.remove();
     setTimeout(() => URL.revokeObjectURL(url), 30000);
-    report('Backup prepared');
+    report(offlineOnly ? 'Backup prepared. Restore this file in Wallet Offline.' : 'Backup prepared');
   }));
   $('import').addEventListener('change', event => {
     const input = event.target;
@@ -144,8 +145,8 @@ async function start() {
     input.value = '';
     if (!file) return;
     act(async () => {
-      if (file.size > backup.maxBytes) throw new Error('Backup exceeds the portable size limit');
-      const archive = backup.validate(JSON.parse(await file.text()));
+      if (file.size > backup.maxOfflineBytes) throw new Error('Backup exceeds the 8 MiB offline limit');
+      const archive = backup.validateOffline(JSON.parse(await file.text()));
       const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(archive)));
       const digest = Array.from(new Uint8Array(hash), value => value.toString(16).padStart(2, '0')).join('');
       let repeated = false;
