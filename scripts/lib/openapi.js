@@ -91,7 +91,7 @@ function documentInventory(doc) {
 }
 
 function assertInventory(doc, source) {
-  assert.deepEqual(documentInventory(doc).map(op => op.key), source.map(op => op.key).sort(), 'Operation inventory mismatch');
+  assert.deepEqual(documentInventory(doc).map(op => op.key).sort(), source.map(op => op.key).sort(), 'Operation inventory mismatch');
 }
 
 function assertLocalRefs(doc) {
@@ -110,6 +110,13 @@ function assertLocalRefs(doc) {
 }
 
 function assertTypedResponse(schema) {
+  // Alternatives must each be complete closed responses, including the default.
+  if (Array.isArray(schema?.oneOf)) {
+    assert.deepEqual(Object.keys(schema), ['oneOf']);
+    assert.ok(schema.oneOf.length > 1, 'Expected multiple complete alternatives');
+    schema.oneOf.forEach(assertTypedResponse);
+    return;
+  }
   assert.ok(schema && ['object', 'array', 'string', 'integer', 'number', 'boolean'].includes(schema.type), 'Untyped response schema');
   if (schema.type === 'array') assertTypedResponse(schema.items);
   if (schema.type === 'object') {

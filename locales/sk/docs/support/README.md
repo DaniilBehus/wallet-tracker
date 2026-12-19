@@ -6,7 +6,7 @@
 <a id="support-pack"></a>
 # Podporný balík
 
-[Zálohy, obnova a používanie offline](backup.md)
+[Zálohy, obnova a používanie offline](backup.md) · [História, odhad zostatku, úspory a import](planning.md)
 
 [← README](../../README.md) · [Prevádzková príručka](runbook.md) · [SQL diagnostika](sql-diagnostics.md) · [Cvičenie s logom](log-exercise.md)
 

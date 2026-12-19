@@ -4,6 +4,8 @@
 
 # Import syntetických výdavkov — predbežná analýza
 
+Táto analýza opisuje pôvodnú ukážku `synthetic-demo-v1`. Aktuálny [import výpisov a fotografií](../../docs/support/planning.md) používa spoločný náhľad a potvrdenie. Scenáre s vymyslenými údajmi sú v súboroch `qa/import/statement.test.js`, `qa/import/receipt.test.js` a `qa/e2e/month.spec.js`.
+
 > Návrh vytvorený agentom pre demonštráciu osobného projektu. Vlastník tieto obchodné voľby ešte neskontroloval ani neprijal. Bankové prepojenie, skutočný externý účet ani skutočné transakčné údaje nepatria do rozsahu.
 
 [← Späť na README](../../README.md) · [Architektúra](../../spec/architecture.md) · [Ďalej: kontrakt API →](../../../../spec/openapi.json)

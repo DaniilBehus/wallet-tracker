@@ -79,7 +79,7 @@ test.describe('This month', () => {
     const held = new Promise(resolve => { release = resolve; });
     const firstObserved = new Promise(resolve => { observed = resolve; });
     let calls = 0;
-    await signedIn.route('**/api/summary', async route => {
+    await signedIn.route('**/api/summary?history=1', async route => {
       calls += 1;
       if (calls !== 1) return route.continue();
       observed();
@@ -252,7 +252,7 @@ test.describe('This month', () => {
     let observed;
     const firstObserved = new Promise(resolve => { observed = resolve; });
     let calls = 0;
-    await signedIn.route('**/api/summary', async route => {
+    await signedIn.route('**/api/summary?history=1', async route => {
       calls += 1;
       if (calls !== 1) return route.continue();
       const oldResponse = await route.fetch();
@@ -909,4 +909,47 @@ test('support_control: a large offline profile can grow and restore beyond the p
   } finally {
     await destination.close();
   }
+});
+
+test('support_control: local receipt review reads a printed total and only saves on confirmation', async ({ signedIn, request, user }) => {
+  const page = signedIn;
+  const photo = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 750;
+    canvas.height = 420;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = 'white';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.font = 'bold 42px Arial';
+    ctx.fillStyle = 'black';
+    ['GREEN MARKET', '2025-03-14', 'VAT  2.00', 'TOTAL EUR  12.50', 'CHANGE  7.50']
+      .forEach((line, i) => ctx.fillText(line, 50, 70 + 70 * i));
+    return canvas.toDataURL('image/png').split(',')[1];
+  });
+  const image = { name: 'sample.png', mimeType: 'image/png', buffer: Buffer.from(photo, 'base64') };
+  const upload = page.getByLabel('Choose receipt photo');
+  const dialog = page.getByRole('dialog', { name: 'Import expenses' });
+  const expenseCount = async () => (await (await request.get('/api/summary?month=2025-03', {
+    headers: { Authorization: 'Bearer ' + user.token },
+  })).json()).total_cents;
+  const imports = [];
+  page.on('request', req => {
+    if (req.method() === 'POST') imports.push([new URL(req.url()).pathname, req.postData()?.length]);
+  });
+  await page.getByRole('button', { name: 'CSV & receipts' }).click();
+  await upload.setInputFiles(image);
+  await dialog.getByRole('button', { name: 'Review receipt' }).click({ timeout: 20000 });
+  await expect(dialog.getByLabel('Amount (€)')).toHaveValue('12.50');
+  await expect(dialog.getByLabel('Date', { exact: true })).toHaveValue('2025-03-14');
+  await expect(dialog.getByLabel('Description')).toHaveValue('GREEN MARKET');
+  expect(imports).toEqual([]);
+  await dialog.getByRole('combobox', { name: 'Category' }).selectOption({ label: 'Groceries' });
+  await dialog.getByRole('button', { name: 'Preview selected' }).click();
+  await expect(dialog.getByRole('heading', { name: 'Review before saving' })).toBeVisible();
+  expect(await expenseCount()).toBe(0);
+  await dialog.getByRole('button', { name: 'Confirm import' }).click();
+  await expect(dialog).toBeHidden();
+  expect(imports.map(r => r[0])).toEqual(['/api/imports/preview', '/api/imports/confirm']);
+  expect(imports.every(r => r[1] < 1024)).toBe(true);
+  expect(await expenseCount()).toBe(1250);
 });

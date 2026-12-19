@@ -2,7 +2,7 @@
 
 # Support pack
 
-[Backups, recovery and offline use](backup.md)
+[Backups, recovery and offline use](backup.md) · [History, estimates, savings and imports](planning.md)
 
 [← README](../../README.md) · [Runbook](runbook.md) · [SQL diagnostics](sql-diagnostics.md) · [Log exercise](log-exercise.md)
 

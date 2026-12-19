@@ -2,6 +2,8 @@
 
 # Wallet backups and offline use
 
+**Save goals separately.** In **Month → Savings goals → Back up or restore goals**, save `wallet-goals-v1.json` up to 90 KiB. Restore it into an empty goals list. Portable expense backups omit import retry identifiers. [What the files preserve](planning.md).
+
 Open **This month → Backup and offline Wallet** in the server app. A portable
 JSON file contains one account's categories, manual expenses, income and limits.
 It holds no login credentials. Treat it as private financial data. Profiles

@@ -2,6 +2,8 @@
 
 # Zálohy a používanie aplikácie Wallet offline
 
+**Ciele majú samostatnú zálohu.** V **Month → Savings goals → Back up or restore goals** uložte súbor `wallet-goals-v1.json` do 90 KiB. Obnoviť ho môžete do prázdneho zoznamu cieľov. Prenosná záloha výdavkov neobsahuje históriu identifikátorov importu. [Čo sa prenáša](planning.md).
+
 V serverovej aplikácii otvorte **This month → Backup and offline Wallet**. Prenosná záloha vo formáte JSON obsahuje kategórie, ručne zadané výdavky, príjem a limity jedného účtu. Prihlasovacie údaje sa do nej neukladajú. Súbor obsahuje súkromné finančné údaje. Pre účty s platobnými plánmi alebo prepojenými platbami použite úplnú kópiu databázy SQLite.
 
 ## Obnovenie zo súboru

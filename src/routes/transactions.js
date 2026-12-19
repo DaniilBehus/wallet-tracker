@@ -160,7 +160,10 @@ router.get('/', (req, res) => {
   const params = [req.userId, from, to];
 
   let categoryContext = 'all';
-  if (req.query.category_id !== undefined) {
+  if (req.query.category_id === 'none') {
+    where.push('category_id IS NULL');
+    categoryContext = 'uncategorised';
+  } else if (req.query.category_id !== undefined) {
     const categoryId = v.ownedCategoryId(req.query.category_id, req.userId);
     where.push('category_id = ?');
     params.push(categoryId);

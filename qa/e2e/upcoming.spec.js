@@ -39,6 +39,9 @@ test.describe('Upcoming', () => {
     await upcoming.pay(loan.id);
     await expect(upcoming.remaining(loan.id)).toHaveText(remainingPattern(0, 3, 5000));
     await expect(upcoming.finishedBadge(loan.id)).toBeVisible();
+    // The closed row stays visible while the forecast reflects all three payments.
+    await expect(signedIn.getByTestId('forecast-projected')).toHaveText(eurPattern(-15000));
+    await expect(signedIn.getByText('Payment breakdown', { exact: true })).toHaveCount(0);
     await expect(upcoming.payButton(loan.id)).toHaveCount(0);
   });
 

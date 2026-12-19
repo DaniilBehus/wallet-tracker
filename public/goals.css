@@ -1,0 +1,66 @@
+#wallet-goals {
+  margin-block: 1rem;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+#wallet-goals:empty { display: none; }
+#wallet-goals > details {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: .5rem 1rem;
+}
+
+#wallet-goals summary {
+  cursor: pointer;
+  padding-block: .75rem;
+  font-weight: 650;
+  color: var(--accent);
+}
+
+#wallet-goals > details > summary { color: var(--text); }
+#wallet-goals :is(summary, h3):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: .25rem;
+}
+
+.goals-list, .goals-item, .goals-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .75rem;
+  padding-block: .5rem;
+  overflow-wrap: anywhere;
+}
+
+.goals-item {
+  gap: .5rem;
+  padding: 1rem;
+  background: var(--surface-raised);
+  border-radius: var(--radius-sm);
+}
+
+.goals-item h3, .goals-list p { margin: 0; }
+.goals-item h3 { font-size: 1.125rem; }
+.goals-list p, .goals-item span, .goals-form label, .goals-item ol {
+  color: var(--muted);
+  font-size: .9rem;
+}
+
+.goals-item progress { width: 100%; height: .75rem; accent-color: var(--accent); }
+.goals-item strong { color: var(--accent); }
+.goals-item ol { padding-inline-start: 1.5rem; margin-block: .5rem; }
+.goals-form, .goals-actions {
+  display: flex;
+  gap: .75rem;
+  flex-wrap: wrap;
+  align-items: end;
+}
+
+.goals-form { padding-block: .5rem; }
+.goals-form label { display: grid; gap: .375rem; flex: 1 1 10rem; min-width: 0; }
+.goals-form :is(input, select) { min-width: 0; width: 100%; min-height: 44px; }
+.goals-actions { align-items: start; }
+.goals-actions details { flex: 1 1 7rem; }
+#wallet-goals .btn { min-height: 44px; white-space: normal; }

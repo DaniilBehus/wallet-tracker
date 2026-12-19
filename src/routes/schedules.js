@@ -130,6 +130,13 @@ router.get('/', (req, res) => {
   res.status(200).json(items);
 });
 
+// Written atomically with the expense, on both Pay paths. A keyed retry
+// replays the prior result without touching the original payment period.
+function recordPayment(transactionId, scheduleId, spentOn) {
+  db.prepare('INSERT INTO schedule_payments (transaction_id, schedule_id, period) VALUES (?, ?, ?)')
+    .run(transactionId, scheduleId, spentOn.slice(0, 7));
+}
+
 // PATCH /api/schedules/:id/pay
 //
 // Registered before PATCH /:id. Express matches on segment count so the two
@@ -193,6 +200,7 @@ router.patch('/:id/pay', (req, res) => {
         `INSERT INTO transactions (user_id, amount_cents, category_id, spent_on, note, schedule_id)
          VALUES (?, ?, ?, ?, ?, ?)`
       ).run(req.userId, amount, category, spentOn, name, id);
+      recordPayment(txInfo.lastInsertRowid, id, spentOn);
       const paidCount = count + 1;
       const finished = total !== null && paidCount >= total;
       db.prepare('UPDATE schedules SET paid_count = ?, active = ? WHERE id = ?')
@@ -236,6 +244,7 @@ router.patch('/:id/pay', (req, res) => {
       throw v.conflict('This schedule is no longer active and cannot be paid');
     }
 
+    const spentOn = today();
     const txInfo = db
       .prepare(
         `INSERT INTO transactions
@@ -246,11 +255,12 @@ router.patch('/:id/pay', (req, res) => {
         schedule.user_id,
         schedule.amount_cents,
         schedule.category_id,
-        today(),
+        spentOn,
         schedule.name,
         schedule.id
       );
 
+    recordPayment(txInfo.lastInsertRowid, id, spentOn);
     const paidCount = schedule.paid_count + 1;
     const finished = schedule.total_count !== null && paidCount >= schedule.total_count;
 

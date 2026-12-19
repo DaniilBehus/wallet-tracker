@@ -138,7 +138,9 @@ one presentation finding (UAT-OBS-01).
 
 ## Quick start
 
-In **Month → Search & filter**, combine a note, category, dates within this month and an amount range. The count follows your filters across pages. The chart and total always cover the whole month. **Reset** shows all expenses again. See [backups and offline use](docs/support/backup.md) for file limits and recovery.
+[History, estimates, savings and imports](docs/support/planning.md) · In the server app, open **Month** for six months of spending and savings goals, **Upcoming** for a month-end estimate, or **Add → CSV & receipts** to review a file.
+
+In **Month → Search & filter**, combine a note, category, dates within the selected month and an amount range. The count follows your filters across pages. The chart and total always cover the whole month. **Reset** shows all expenses again. See [backups and offline use](docs/support/backup.md) for file limits and recovery.
 
 **Requires stable Node.js `^22.14.0 || >=23.6.0` with Node-API 10+.** The installed SQLite binding needs Node-API 10; older 22.x and 23.0–23.5 runtimes are rejected before native loading. Use a current patched supported LTS release for normal use; CI's exact 22.14.0 pin is a compatibility-floor check, not a security recommendation. Clone the repository, then install the locked dependencies:
 

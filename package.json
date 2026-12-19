@@ -14,7 +14,7 @@
     "check:openapi": "node scripts/check-openapi.js",
     "test:contract": "node --test qa/contract/contract.test.js",
     "test:api": "node --env-file-if-exists=.env qa/api/run.js",
-    "test:db": "node --test qa/db/migration.test.js",
+    "test:db": "node --test qa/db/migration.test.js qa/db/goals.test.js",
     "test:python": "node qa/python/run.js",
     "test:e2e": "node qa/e2e-runner/run.js",
     "test:e2e:runner": "node --test qa/e2e-controls/run.test.js",
@@ -24,7 +24,7 @@
     "test:load": "node qa/load/run.js",
     "test:race": "node qa/race/run.js",
     "test:ai": "node qa/ai/run.js",
-    "test:import": "node --require ./qa/ai/support/no-network.js --test qa/import/synthetic-import.test.js qa/import/provider-adapter.test.js",
+    "test:import": "node --require ./qa/ai/support/no-network.js --test qa/import/synthetic-import.test.js qa/import/provider-adapter.test.js qa/import/statement.test.js qa/import/receipt.test.js",
     "test:ai:e2e": "playwright test -c playwright.ai.config.js",
     "test:a11y": "playwright test -c playwright.a11y.config.js",
     "ai:demo": "node qa/ai/demo.js",
@@ -38,10 +38,12 @@
   },
   "license": "MIT",
   "dependencies": {
+    "@tesseract.js-data/eng": "1.0.0",
     "bcrypt": "^6.0.0",
     "better-sqlite3": "^13.0.3",
     "express": "^5.2.1",
-    "jsonwebtoken": "^9.0.3"
+    "jsonwebtoken": "^9.0.3",
+    "tesseract.js": "7.0.0"
   },
   "devDependencies": {
     "@apidevtools/swagger-parser": "12.1.0",

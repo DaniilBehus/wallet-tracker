@@ -3,7 +3,7 @@
   "info": {
     "title": "Wallet Tracker REST API",
     "version": "1.0.0",
-    "description": "Contract for the explicit REST operations implemented by the current server: health, authentication, categories, transactions, synthetic batch import, schedules, summary, settings and AI drafts. Descriptions record implementation rules that JSON Schema cannot fully express. Document validation alone is not evidence of executed HTTP scenarios: check:openapi validates this contract and test:contract separately exercises disposable offline/demo servers, reporting observed and unexercised statuses. No full-project regression or GitHub CI result is implied by this document. OpenAPI 3.0.3 is selected for parser compatibility, not claimed to be the latest version. This describes a personal project, not a production service."
+    "description": "Contract for the explicit REST operations implemented by the current server: health, authentication, categories, transactions, reviewed batch import, savings goals, schedules, summary, settings and AI drafts. Descriptions record implementation rules that JSON Schema cannot fully express. Document validation alone is not evidence of executed HTTP scenarios: check:openapi validates this contract and test:contract separately exercises disposable offline/demo servers, reporting observed and unexercised statuses. No full-project regression or GitHub CI result is implied by this document. OpenAPI 3.0.3 is selected for parser compatibility, not claimed to be the latest version. This describes a personal project, not a production service."
   },
   "servers": [
     {
@@ -17,9 +17,10 @@
     { "name": "Authentication" },
     { "name": "Categories" },
     { "name": "Summary" },
+    { "name": "Savings" },
     { "name": "Settings" },
     { "name": "Transactions" },
-    { "name": "Synthetic import" },
+    { "name": "Expense import" },
     { "name": "Schedules" },
     { "name": "AI" }
   ],
@@ -151,6 +152,8 @@
         "description": "Default is the server's current local month. Real expenses and paid instalments count; unpaid schedules and income do not add spending. Remaining balance is current monthly income minus that month's total, and may be negative. Overall and category limits are independent current values that also judge historical months. Server computes not_set for null, within for total<limit, reached for equality, exceeded for total>limit; limit_remaining_cents=limit-total may be negative. Limited categories appear even with zero spending; categories with neither spending nor a limit stay hidden. Uncategorised spending remains in totals with null category/name, null limit/remaining and not_set. Category rows are ordered by total descending then category id. Only the authenticated account's data is read.",
         "parameters": [
           { "$ref": "#/components/parameters/RequestId" },
+          { "name": "history", "in": "query", "schema": { "type": "string", "enum": ["1"] }, "description": "Include up to six spending periods ending with the selected month." },
+          { "name": "forecast", "in": "query", "schema": { "type": "string", "enum": ["1"] }, "description": "Current month only. Deduct reserved amounts only. Earlier unmatched periods and uncertain records remain separate." },
           {
             "name": "month",
             "in": "query",
@@ -257,12 +260,12 @@
         "operationId": "listTransactions",
         "tags": ["Transactions"],
         "summary": "List own expenses within an inclusive local-date range",
-        "description": "Defaults from/to independently to current server-local month's boundaries; real calendar dates required and from<=to. Sorted spent_on descending, then id descending. limit defaults50, accepts0-200 after Number conversion. Legacy offset defaults0, accepts nonnegative safe integers through 9007199254740991; empty limit/offset use defaults and the response remains exactly {items,total}. Optional category_id uses ownership validation. Empty category_id maps null, but SQL category_id=null matches no rows; it is not an uncategorised filter. Opt-in paging=cursor returns next_cursor (string or null), using an account/filter-bound boundary independent of boundary-row existence; cursor and offset cannot be mixed. The cursor is not an authorization credential or snapshot. Unknown query keys ignored.",
+        "description": "Defaults from/to independently to current server-local month's boundaries; real calendar dates required and from<=to. Sorted spent_on descending, then id descending. limit defaults50, accepts0-200 after Number conversion. Legacy offset defaults0, accepts nonnegative safe integers through 9007199254740991; empty limit/offset use defaults and the response remains exactly {items,total}. Optional category_id uses ownership validation. Use none for uncategorised records. Empty category_id maps null, but SQL category_id=null matches no rows; it is not an uncategorised filter. Opt-in paging=cursor returns next_cursor (string or null), using an account/filter-bound boundary independent of boundary-row existence; cursor and offset cannot be mixed. The cursor is not an authorization credential or snapshot. Unknown query keys ignored.",
         "parameters": [
           { "$ref": "#/components/parameters/RequestId" },
           { "name": "from", "in": "query", "schema": { "$ref": "#/components/schemas/LocalDate" }, "description": "Inclusive start, omitted=current month start." },
           { "name": "to", "in": "query", "schema": { "$ref": "#/components/schemas/LocalDate" }, "description": "Inclusive end, omitted=current month end." },
-          { "name": "category_id", "in": "query", "schema": { "type": "string" }, "description": "Number-converted owned positive safe integer ID through 9007199254740991; foreign/missing404, invalid400. Empty string mapsnull and matches no rows." },
+          { "name": "category_id", "in": "query", "schema": { "type": "string" }, "description": "Use none for uncategorised entries, or a number-converted owned positive safe integer ID through 9007199254740991; foreign/missing404, invalid400. Empty string mapsnull and matches no rows." },
           { "name": "q", "in": "query", "schema": { "type": "string" }, "description": "Literal case-insensitive substring in the note, using Unicode NFC and lowercase. At most 100 Unicode code points after trimming. Blank means no note filter. Percent and underscore are ordinary characters." },
           { "name": "min_amount_cents", "in": "query", "schema": { "type": "integer", "minimum": 0, "maximum": 100000000 }, "description": "Inclusive lower bound in cents, decimal digits only. Must not exceed max_amount_cents." },
           { "name": "max_amount_cents", "in": "query", "schema": { "type": "integer", "minimum": 0, "maximum": 100000000 }, "description": "Inclusive upper bound in cents, decimal digits only. All filters apply together to items and total and must match across cursor pages." },
@@ -353,11 +356,11 @@
     "/api/imports/preview": {
       "post": {
         "operationId": "previewSyntheticImport",
-        "tags": ["Synthetic import"],
-        "summary": "Validate and review a synthetic expense batch without saving",
-        "description": "Authenticated caller-supplied JSON only; no external provider request. Exactly one fixed source, 1–10 records, strict numeric integer cents, valid local dates and exact own-category names. Existing external IDs are account-scoped and compared by semantic fingerprint. Preview writes neither expenses nor retry-ledger rows; confirm is separately required. Provisional choices are recorded in qa/docs/analysis-synthetic-import.md.",
+        "tags": ["Expense import"],
+        "summary": "Validate and review an expense batch without saving",
+        "description": "Authenticated caller-supplied JSON only; no external provider request. Synthetic demo (1–10), CSV (1–50) or receipt (1), strict numeric integer cents, valid local dates and exact own-category names. Existing external IDs are account-scoped and compared by semantic fingerprint. Preview writes neither expenses nor retry-ledger rows; confirm is separately required. Provisional choices are recorded in qa/docs/analysis-synthetic-import.md.",
         "parameters": [{ "$ref": "#/components/parameters/RequestId" }],
-        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SyntheticImportRequest" } } } },
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ImportBatch" } } } },
         "responses": {
           "200": { "description": "Read-only review of each submitted record.", "headers": { "X-Request-Id": { "$ref": "#/components/headers/RequestId" } }, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SyntheticImportPreview" } } } },
           "400": { "$ref": "#/components/responses/InvalidRequest" },
@@ -372,11 +375,11 @@
     "/api/imports/confirm": {
       "post": {
         "operationId": "confirmSyntheticImport",
-        "tags": ["Synthetic import"],
-        "summary": "Atomically save a reviewed synthetic expense batch",
-        "description": "Caller must explicitly confirm; the API does not require a preview token and revalidates the entire batch. One BEGIN IMMEDIATE transaction covers all records and existing keyed-save ledger entries. Same external ID and content replays the original transaction; changed content or deleted original returns 409 without a partial batch. This does not connect to an external provider.",
+        "tags": ["Expense import"],
+        "summary": "Atomically save a reviewed expense batch",
+        "description": "For CSV and receipts a possible duplicate requires allow_duplicate=true. Caller must explicitly confirm; the API does not require a preview token and revalidates the entire batch. One BEGIN IMMEDIATE transaction covers all records and existing keyed-save ledger entries. Same external ID and content replays the original transaction; changed content or deleted original returns 409 without a partial batch. This does not connect to an external provider.",
         "parameters": [{ "$ref": "#/components/parameters/RequestId" }],
-        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SyntheticImportRequest" } } } },
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ImportBatch" } } } },
         "responses": {
           "200": { "description": "Entire batch replayed without new expenses.", "headers": { "X-Request-Id": { "$ref": "#/components/headers/RequestId" } }, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SyntheticImportConfirmation" } } } },
           "201": { "description": "At least one new expense saved atomically.", "headers": { "X-Request-Id": { "$ref": "#/components/headers/RequestId" } }, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SyntheticImportConfirmation" } } } },
@@ -386,6 +389,304 @@
           "409": { "$ref": "#/components/responses/KeyedConflict" },
           "413": { "$ref": "#/components/responses/PayloadTooLarge" },
           "500": { "$ref": "#/components/responses/InternalError" }
+        }
+      }
+    },
+    "/api/goals": {
+      "get": {
+        "operationId": "readGoals",
+        "tags": [
+          "Savings"
+        ],
+        "summary": "Read the separate savings archive",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Complete savings archive. The canonical archive is limited to 90 KiB.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavingsArchive"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createGoal",
+        "tags": [
+          "Savings"
+        ],
+        "summary": "Add a goal with a unique retry ID",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavingsGoal"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Complete savings archive. The canonical archive is limited to 90 KiB.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavingsArchive"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/api/goals/{id}/entries": {
+      "post": {
+        "operationId": "recordContribution",
+        "tags": [
+          "Savings"
+        ],
+        "summary": "Record a signed contribution or correction once",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavingsEntry"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Complete savings archive. The canonical archive is limited to 90 KiB.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavingsArchive"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/api/goals/{id}": {
+      "patch": {
+        "operationId": "archiveGoal",
+        "tags": [
+          "Savings"
+        ],
+        "summary": "Archive or reopen an owned goal",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "archived"
+                ],
+                "properties": {
+                  "archived": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Complete savings archive. The canonical archive is limited to 90 KiB.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavingsArchive"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/api/goals/restore": {
+      "post": {
+        "operationId": "restoreGoals",
+        "tags": [
+          "Savings"
+        ],
+        "summary": "Restore a goals archive into an empty savings profile",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavingsArchive"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Complete savings archive. The canonical archive is limited to 90 KiB.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavingsArchive"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
         }
       }
     },
@@ -862,6 +1163,339 @@
       }
     },
     "schemas": {
+      "SavingsEntry": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "amount_cents"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          },
+          "amount_cents": {
+            "type": "integer",
+            "minimum": -100000000,
+            "maximum": 100000000,
+            "not": {
+              "enum": [
+                0
+              ]
+            }
+          }
+        }
+      },
+      "SavingsGoal": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "target_cents"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "target_cents": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100000000
+          },
+          "due_on": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          }
+        }
+      },
+      "SavingsArchive": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "format",
+          "goals"
+        ],
+        "properties": {
+          "format": {
+            "type": "string",
+            "enum": [
+              "wallet-goals-v1"
+            ]
+          },
+          "goals": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "name",
+                "target_cents",
+                "due_on",
+                "archived",
+                "entries"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60
+                },
+                "target_cents": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 100000000
+                },
+                "due_on": {
+                  "type": "string",
+                  "format": "date",
+                  "nullable": true
+                },
+                "archived": {
+                  "type": "boolean"
+                },
+                "entries": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "id",
+                      "amount_cents",
+                      "on"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                      },
+                      "amount_cents": {
+                        "type": "integer"
+                      },
+                      "on": {
+                        "$ref": "#/components/schemas/LocalDate"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "SpendingPeriod": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "month",
+          "total_cents",
+          "by_category"
+        ],
+        "properties": {
+          "month": {
+            "type": "string"
+          },
+          "total_cents": {
+            "type": "integer"
+          },
+          "by_category": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "category_id",
+                "name",
+                "total_cents"
+              ],
+              "properties": {
+                "category_id": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "nullable": true
+                },
+                "name": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "total_cents": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        }
+      },
+      "Forecast": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "as_of",
+          "reserved_cents",
+          "projected_cents",
+          "items"
+        ],
+        "properties": {
+          "as_of": {
+            "$ref": "#/components/schemas/LocalDate"
+          },
+          "reserved_cents": {
+            "type": "integer"
+          },
+          "projected_cents": {
+            "type": "integer"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "schedule_id",
+                "name",
+                "due_on",
+                "amount_cents",
+                "status",
+                "prior_unmatched"
+              ],
+              "properties": {
+                "schedule_id": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "name": {
+                  "type": "string"
+                },
+                "due_on": {
+                  "$ref": "#/components/schemas/LocalDate"
+                },
+                "amount_cents": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "reserved",
+                    "paid",
+                    "overdue",
+                    "uncertain"
+                  ]
+                },
+                "prior_unmatched": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        }
+      },
+      "ReviewedExpense": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "external_id",
+          "amount_cents",
+          "spent_on",
+          "category_name"
+        ],
+        "properties": {
+          "external_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$"
+          },
+          "amount_cents": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100000000
+          },
+          "spent_on": {
+            "$ref": "#/components/schemas/LocalDate"
+          },
+          "category_name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 160
+          },
+          "allow_duplicate": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ImportBatch": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/SyntheticImportRequest"
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "source",
+              "records"
+            ],
+            "properties": {
+              "source": {
+                "type": "string",
+                "enum": [
+                  "statement-csv-v1"
+                ]
+              },
+              "records": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ReviewedExpense"
+                },
+                "minItems": 1,
+                "maxItems": 50
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "source",
+              "records"
+            ],
+            "properties": {
+              "source": {
+                "type": "string",
+                "enum": [
+                  "receipt-v1"
+                ]
+              },
+              "records": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ReviewedExpense"
+                },
+                "minItems": 1,
+                "maxItems": 1
+              }
+            }
+          }
+        ]
+      },
       "SyntheticImportRequest": {
         "type": "object", "additionalProperties": false, "required": ["source", "records"],
         "properties": {
@@ -883,15 +1517,15 @@
       "SyntheticImportPreview": {
         "type": "object", "additionalProperties": false, "required": ["source", "records"],
         "properties": {
-          "source": { "type": "string", "enum": ["synthetic-demo-v1"] },
-          "records": { "type": "array", "minItems": 1, "maxItems": 10, "items": {
+          "source": { "type": "string", "enum": ["synthetic-demo-v1", "statement-csv-v1", "receipt-v1"] },
+          "records": { "type": "array", "minItems": 1, "maxItems": 50, "items": {
             "type": "object", "additionalProperties": false,
             "required": ["external_id", "amount_cents", "spent_on", "category_name", "note", "category_id", "state", "transaction_id"],
             "properties": {
               "external_id": { "type": "string" }, "amount_cents": { "type": "integer", "minimum": 1 },
               "spent_on": { "$ref": "#/components/schemas/LocalDate" }, "category_name": { "type": "string" },
               "note": { "type": "string", "nullable": true }, "category_id": { "type": "integer", "nullable": true, "minimum": 1 },
-              "state": { "type": "string", "enum": ["new", "already_imported"] },
+              "state": { "type": "string", "enum": ["new", "already_imported", "possible_duplicate"] },
               "transaction_id": { "type": "integer", "nullable": true, "minimum": 1 }
             }
           } }
@@ -900,8 +1534,8 @@
       "SyntheticImportConfirmation": {
         "type": "object", "additionalProperties": false, "required": ["source", "records"],
         "properties": {
-          "source": { "type": "string", "enum": ["synthetic-demo-v1"] },
-          "records": { "type": "array", "minItems": 1, "maxItems": 10, "items": {
+          "source": { "type": "string", "enum": ["synthetic-demo-v1", "statement-csv-v1", "receipt-v1"] },
+          "records": { "type": "array", "minItems": 1, "maxItems": 50, "items": {
             "type": "object", "additionalProperties": false,
             "required": ["external_id", "transaction_id", "replayed"],
             "properties": {
@@ -1300,19 +1934,12 @@
         "description": "Owned expense grouping, or own limited category with zero spending. Uncategorised has null category/name and no budget. Sum may exceed a single-expense ceiling; no artificial aggregate ceiling is imposed."
       },
       "Summary": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": ["month", "total_cents", "income_cents", "remaining_cents", "limit_cents", "limit_status", "limit_remaining_cents", "by_category"],
-        "properties": {
-          "month": { "type": "string", "pattern": "^\\d{4}-(0[1-9]|1[0-2])$" },
-          "total_cents": { "type": "integer", "minimum": 0 },
-          "income_cents": { "$ref": "#/components/schemas/IncomeCents" },
-          "remaining_cents": { "type": "integer", "description": "income_cents minus total_cents, may be negative." },
-          "limit_cents": { "$ref": "#/components/schemas/BudgetLimit" },
-          "limit_status": { "$ref": "#/components/schemas/LimitStatus" },
-          "limit_remaining_cents": { "$ref": "#/components/schemas/LimitRemainingCents" },
-          "by_category": { "type": "array", "items": { "$ref": "#/components/schemas/CategorySummary" } }
-        }
+        "oneOf": [
+          {"type":"object","additionalProperties":false,"required":["month","total_cents","income_cents","remaining_cents","limit_cents","limit_status","limit_remaining_cents","by_category"],"properties":{"month":{"type":"string","pattern":"^\\d{4}-(0[1-9]|1[0-2])$"},"total_cents":{"type":"integer","minimum":0},"income_cents":{"$ref":"#/components/schemas/IncomeCents"},"remaining_cents":{"type":"integer","description":"income_cents minus total_cents, may be negative."},"limit_cents":{"$ref":"#/components/schemas/BudgetLimit"},"limit_status":{"$ref":"#/components/schemas/LimitStatus"},"limit_remaining_cents":{"$ref":"#/components/schemas/LimitRemainingCents"},"by_category":{"type":"array","items":{"$ref":"#/components/schemas/CategorySummary"}}}},
+          {"type":"object","additionalProperties":false,"required":["month","total_cents","income_cents","remaining_cents","limit_cents","limit_status","limit_remaining_cents","by_category","current_month","history"],"properties":{"month":{"type":"string","pattern":"^\\d{4}-(0[1-9]|1[0-2])$"},"total_cents":{"type":"integer","minimum":0},"income_cents":{"$ref":"#/components/schemas/IncomeCents"},"remaining_cents":{"type":"integer","description":"income_cents minus total_cents, may be negative."},"limit_cents":{"$ref":"#/components/schemas/BudgetLimit"},"limit_status":{"$ref":"#/components/schemas/LimitStatus"},"limit_remaining_cents":{"$ref":"#/components/schemas/LimitRemainingCents"},"by_category":{"type":"array","items":{"$ref":"#/components/schemas/CategorySummary"}},"current_month":{"type":"string"},"history":{"type":"array","maxItems":6,"items":{"$ref":"#/components/schemas/SpendingPeriod"}}}},
+          {"type":"object","additionalProperties":false,"required":["month","total_cents","income_cents","remaining_cents","limit_cents","limit_status","limit_remaining_cents","by_category","forecast"],"properties":{"month":{"type":"string","pattern":"^\\d{4}-(0[1-9]|1[0-2])$"},"total_cents":{"type":"integer","minimum":0},"income_cents":{"$ref":"#/components/schemas/IncomeCents"},"remaining_cents":{"type":"integer","description":"income_cents minus total_cents, may be negative."},"limit_cents":{"$ref":"#/components/schemas/BudgetLimit"},"limit_status":{"$ref":"#/components/schemas/LimitStatus"},"limit_remaining_cents":{"$ref":"#/components/schemas/LimitRemainingCents"},"by_category":{"type":"array","items":{"$ref":"#/components/schemas/CategorySummary"}},"forecast":{"$ref":"#/components/schemas/Forecast"}}},
+          {"type":"object","additionalProperties":false,"required":["month","total_cents","income_cents","remaining_cents","limit_cents","limit_status","limit_remaining_cents","by_category","current_month","history","forecast"],"properties":{"month":{"type":"string","pattern":"^\\d{4}-(0[1-9]|1[0-2])$"},"total_cents":{"type":"integer","minimum":0},"income_cents":{"$ref":"#/components/schemas/IncomeCents"},"remaining_cents":{"type":"integer","description":"income_cents minus total_cents, may be negative."},"limit_cents":{"$ref":"#/components/schemas/BudgetLimit"},"limit_status":{"$ref":"#/components/schemas/LimitStatus"},"limit_remaining_cents":{"$ref":"#/components/schemas/LimitRemainingCents"},"by_category":{"type":"array","items":{"$ref":"#/components/schemas/CategorySummary"}},"current_month":{"type":"string"},"history":{"type":"array","maxItems":6,"items":{"$ref":"#/components/schemas/SpendingPeriod"}},"forecast":{"$ref":"#/components/schemas/Forecast"}}}
+        ]
       },
       "Settings": {
         "type": "object",

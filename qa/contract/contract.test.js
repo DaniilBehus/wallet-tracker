@@ -252,6 +252,82 @@ test('TC-CONTRACT-006: expenses, filters, strict PATCH, keyed replay and empty20
   await call(off, 'DELETE', `/api/transactions/${id}`, 204, auth());
 });
 
+test('support_control: six calendar months reconcile with category detail across leap day and New Year', async () => {
+  const { token, categories } = await user(off, 'history');
+  const id = categories[0].id;
+  for (const [spent_on, amount_cents, category_id] of [
+    ['2023-08-31', 999, null], ['2023-12-31', 650, id], ['2024-01-01', 350, id],
+    ['2024-02-29', 200, null], ['2024-02-08', 40, id],
+  ]) {
+    await call(off, 'POST', '/api/transactions', 201, { token, body: { spent_on, amount_cents, category_id } });
+  }
+  const route = '/api/summary?history=1&month=2024-02';
+  const summary = (await call(off, 'GET', route, 200, { token })).body;
+  assert.deepEqual(summary.history.map(m => [m.month, m.total_cents]), [
+    ['2023-09', 0], ['2023-10', 0], ['2023-11', 0],
+    ['2023-12', 650], ['2024-01', 350], ['2024-02', 240],
+  ]);
+  assert.equal(summary.total_cents, 240);
+  assert.deepEqual(summary.history.at(-1).by_category.map(c => [c.category_id, c.total_cents]),
+    [[null, 200], [id, 40]]);
+  const rows = (await call(off, 'GET', '/api/transactions?from=2023-09-01&to=2024-02-29', 200, { token })).body.items;
+  for (const month of summary.history) {
+    const expected = rows.filter(t => t.spent_on.startsWith(month.month)).reduce((sum, t) => sum + t.amount_cents, 0);
+    assert.equal(month.total_cents, expected);
+  }
+  await call(off, 'GET', route + '&history=1', 400, { token });
+  await call(off, 'GET', route + '&forecast=1', 400, { token });
+});
+
+test('support_control: month-end estimate counts Pay once and flags missing evidence', async () => {
+  const { token, categories } = await user(off, 'forecast');
+  const date = localToday();
+  const read = async () => (await call(off, 'GET', '/api/summary?forecast=1', 200, { token })).body.forecast;
+  await call(off, 'PUT', '/api/settings', 200, { token, body: { monthly_income_cents: 10000 } });
+  for (const [amount_cents, category_id] of [[650, categories[0].id], [350, categories[1].id], [200, null]]) {
+    await call(off, 'POST', '/api/transactions', 201, { token, body: { spent_on: date, amount_cents, category_id } });
+  }
+  assert.equal((await read()).projected_cents, 8800);
+  const base = { name: 'Monthly', amount_cents: 2000, day_of_month: 31, starts_on: date };
+  const sub = (await call(off, 'POST', '/api/schedules', 201, { token, body: base })).body;
+  const before = await read();
+  assert.equal(before.projected_cents, 6800);
+  assert.equal(before.reserved_cents, 2000);
+  assert.equal(before.items[0].status, 'reserved');
+  const paid = (await call(off, 'PATCH', `/api/schedules/${sub.id}/pay`, 200, { token })).body;
+  const after = await read();
+  assert.equal(after.projected_cents, 6800);
+  assert.equal(after.reserved_cents, 0);
+  assert.equal(after.items[0].status, 'paid');
+  await call(off, 'PATCH', `/api/transactions/${paid.transaction_id}`, 200, { token, body: { spent_on: '2021-01-01' } });
+  assert.equal((await read()).items[0].status, 'paid');
+  await call(off, 'DELETE', `/api/transactions/${paid.transaction_id}`, 204, { token });
+  assert.equal((await read()).items[0].status, 'uncertain');
+  const loan = (await call(off, 'POST', '/api/schedules', 201, { token, body: { ...base, total_count: 1 } })).body;
+  await call(off, 'PATCH', `/api/schedules/${loan.id}/pay`, 200, { token });
+  assert.deepEqual((await read()).items.map(row => row.schedule_id), [sub.id]);
+});
+
+test('support_control: short February separates missed schedules from negative projected balance', () => {
+  const { forecast } = require('../../src/forecast');
+  const db = new Database(':memory:');
+  try {
+    db.exec(fs.readFileSync(path.join(ROOT, 'src/schema.sql'), 'utf8'));
+    db.prepare('INSERT INTO users (email, password_hash) VALUES (?, ?)').run('period@example.test', 'fixture');
+    for (const day of [1, 29, 30, 31]) {
+      db.prepare(`INSERT INTO schedules (user_id, name, amount_cents, day_of_month, starts_on)
+                  VALUES (1, 'Synthetic', 500, ?, '2026-01-01')`).run(day);
+    }
+    const result = forecast(db, 1, '2026-02-15', 1000);
+    assert.equal(result.projected_cents, -500);
+    assert.deepEqual(result.items.map(item => [item.due_on, item.status, item.prior_unmatched]), [
+      ['2026-02-01', 'overdue', 1], ['2026-02-28', 'reserved', 1],
+      ['2026-02-28', 'reserved', 1], ['2026-02-28', 'reserved', 1],
+    ]);
+    assert.deepEqual(forecast(db, 2, '2026-02-15', 1000).items, []);
+  } finally { db.close(); }
+});
+
 test('support_control: literal note and amount search shares filters across transaction pages', async () => {
   const account = await user(off, 'note-search');
   const token = account.token;
@@ -779,6 +855,19 @@ test('support_control: portable backup is scoped, atomic, and repeatable', async
   assert.equal(january.body.by_category.find(item => item.name === source.categories[0].name).limit_cents, 0);
   await call(off, 'POST', '/api/backup', 409, { ...targetAuth, body: empty });
   await call(off, 'GET', '/api/backup', 401);
+});
+
+test('support_control: savings archive round trip with signed entries', async () => {
+  const id = crypto.randomUUID();
+  const token = (await user(off, 'savings')).token;
+  await call(off, 'POST', '/api/goals', 200, { token, body: { id, name: 'Books', target_cents: 5000 } });
+  await call(off, 'POST', `/api/goals/${id}/entries`, 200,
+    { token, body: { id: crypto.randomUUID(), amount_cents: 1250 } });
+  await call(off, 'PATCH', `/api/goals/${id}`, 200, { token, body: { archived: true } });
+  const archive = (await call(off, 'GET', '/api/goals', 200, { token })).body;
+  const fresh = await user(off, 'savings-copy');
+  const restored = await call(off, 'POST', '/api/goals/restore', 200, { token: fresh.token, body: archive });
+  assert.deepEqual(restored.body, archive);
 });
 
 test('TC-CONTRACT-011: complete observed matrix, unexercised statuses and log privacy', () => {
