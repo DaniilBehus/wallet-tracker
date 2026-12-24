@@ -20,7 +20,7 @@
     },
     {
       "path": "playwright.config.js",
-      "sha256": "e8811c5cb4b6ce546ce5cc49b4c44ec3848dcd059616ea50dc15662d4bbe9ad8"
+      "sha256": "5c3bd60cd47bcf158ed072e79e98f93cc238450f8e54cc2d8f05bc4ca8baf29b"
     },
     {
       "path": "pytest.ini",
@@ -2041,7 +2041,7 @@
     },
     {
       "path": "qa/contract/contract.test.js",
-      "sha256": "9ada7d1c13fecf99fef4d48ed93ffbdb784d3772ba364c83edf6711e862ce8cf",
+      "sha256": "a5b78a9d87995ff0c321cca983c14d6f30838c894b337707012113d5a7ee986c",
       "role": "main_contract",
       "roleNote": "Node contract: qa/contract/contract.test.js",
       "declarations": [
@@ -2068,6 +2068,8 @@
         "VALIDATION-CONTROL: nullable text coercion rejects only non-convertible JSON",
         "support_control: portable backup is scoped, atomic, and repeatable",
         "support_control: savings archive round trip with signed entries",
+        "support_control: linked refunds preserve ownership and net reporting",
+        "support_control: historical budget uses the last known month with zero and null preserved",
         "TC-CONTRACT-011: complete observed matrix, unexercised statuses and log privacy"
       ],
       "links": [
@@ -2200,6 +2202,18 @@
           "classification": "support_control",
           "sourceMarker": "support_control: savings archive round trip with signed entries",
           "reason": "Integrated Wallet regression for savings archive round trip with signed entries."
+        },
+        {
+          "scenario": "support_control: linked refunds preserve ownership and net reporting",
+          "classification": "support_control",
+          "sourceMarker": "support_control: linked refunds preserve ownership and net reporting",
+          "reason": "Finance and reliability regression for Wallet."
+        },
+        {
+          "scenario": "support_control: historical budget uses the last known month with zero and null preserved",
+          "classification": "support_control",
+          "sourceMarker": "support_control: historical budget uses the last known month with zero and null preserved",
+          "reason": "Finance and reliability regression for Wallet."
         }
       ],
       "register": null
@@ -2336,6 +2350,22 @@
       "register": null
     },
     {
+      "path": "qa/db/recovery.test.js",
+      "sha256": "df93db32fb786eadba4d449fe033e97441955695e7e77e5de4d6c6c7a2debdd6",
+      "role": "support_control",
+      "roleNote": "SQLite recovery drill controls",
+      "declarations": [
+        "recovery drill preserves committed WAL rows, schema and sequence values",
+        "recovery verification catches an altered value with the same row count",
+        "recovery drill rejects orphaned rows"
+      ],
+      "links": [],
+      "parameters": [],
+      "sourceOnly": [],
+      "otherScenarios": [],
+      "register": null
+    },
+    {
       "path": "qa/e2e-controls/busy-mutation.js",
       "sha256": "30a7a7a4457e75dbd1cf649195e6020cd075570dc5f58596d51a96c40265fb7b",
       "role": "helper",
@@ -2396,7 +2426,7 @@
     },
     {
       "path": "qa/e2e-runner/run.js",
-      "sha256": "6dd644280f87ef8e0cefc2690af114bc27b7ad1cdfafe934ed6a624f6fa49c61",
+      "sha256": "0411e581aa24d745a299a8a9c8ad01716b699015aa1d3ccc0c4999ce5eacb47a",
       "role": "runner",
       "roleNote": "Execution orchestrator; not a case: qa/e2e-runner/run.js",
       "declarations": [],
@@ -3039,7 +3069,7 @@
     },
     {
       "path": "qa/e2e/month.spec.js",
-      "sha256": "3ff5747dea6ea264d6598dd8df7edfa33665a1b04104efdd85d4940e1f3f8049",
+      "sha256": "0684694f88d11670803a1e677d4bcc870467e9cf7996f39eb8217f17a50fcb9e",
       "role": "main_browser",
       "roleNote": "Browser Playwright: qa/e2e/month.spec.js",
       "declarations": [
@@ -3071,7 +3101,9 @@
         "support_control: a large offline profile can grow and restore beyond the portable limit",
         "support_control: local receipt review reads a printed total and only saves on confirmation",
         "support_control: overlapping statements reconcile before an explicit duplicate decision",
-        "support_control: statement edits preserve original totals and leave unselected debits unchecked"
+        "support_control: statement edits preserve original totals and leave unselected debits unchecked",
+        "support_control: a lost savings reply can be replayed as one contribution",
+        "support_control: a refund updates the expense and current spending"
       ],
       "links": [
         {
@@ -3233,6 +3265,18 @@
           "classification": "support_control",
           "sourceMarker": "support_control: statement edits preserve original totals and leave unselected debits unchecked",
           "reason": "Browser regression for statement totals and explicit import choices."
+        },
+        {
+          "scenario": "support_control: a lost savings reply can be replayed as one contribution",
+          "classification": "support_control",
+          "sourceMarker": "support_control: a lost savings reply can be replayed as one contribution",
+          "reason": "Finance and reliability regression for Wallet."
+        },
+        {
+          "scenario": "support_control: a refund updates the expense and current spending",
+          "classification": "support_control",
+          "sourceMarker": "support_control: a refund updates the expense and current spending",
+          "reason": "Finance and reliability regression for Wallet."
         }
       ],
       "register": null
@@ -4111,6 +4155,30 @@
       "register": null
     },
     {
+      "path": "qa/load/locustfile.py",
+      "sha256": "098e98767791df97ea8020690f16c823daffe9bf53daa3bc38219f4a395f1ea9",
+      "role": "helper",
+      "roleNote": "Isolated Locust workload with response assertions",
+      "declarations": [],
+      "links": [],
+      "parameters": [],
+      "sourceOnly": [],
+      "otherScenarios": [],
+      "register": null
+    },
+    {
+      "path": "qa/load/run-locust.js",
+      "sha256": "be1e863a451d750b73bb3c3dd85f346cd3c891b1bafeefa0cf6b2b9e44d53215",
+      "role": "helper",
+      "roleNote": "Locust launcher for disposable loopback Wallet",
+      "declarations": [],
+      "links": [],
+      "parameters": [],
+      "sourceOnly": [],
+      "otherScenarios": [],
+      "register": null
+    },
+    {
       "path": "qa/load/run.js",
       "sha256": "2f26e2ca581f826347483c01dbb3f13c1dc5d021a806af61279fdbb17aa2fbd9",
       "role": "runner",
@@ -4266,6 +4334,18 @@
           "sourceMarker": "\"wrong-date-type\""
         }
       ],
+      "sourceOnly": [],
+      "otherScenarios": [],
+      "register": null
+    },
+    {
+      "path": "qa/python/test_finance_bdd.py",
+      "sha256": "d3dbfa6f24f21b916a8f6aed22357eef921217c20a81124a6276bb70e196c484",
+      "role": "support_control",
+      "roleNote": "Runtime pytest-bdd declarations from features/finance.feature",
+      "declarations": [],
+      "links": [],
+      "parameters": [],
       "sourceOnly": [],
       "otherScenarios": [],
       "register": null
@@ -4685,8 +4765,23 @@
       "register": null
     },
     {
+      "path": "qa/verify/trends.test.js",
+      "sha256": "4a23ad74fa98dc18110dbaabaae2a35997d907b49d003c58070819b035a4ba48",
+      "role": "support_control",
+      "roleNote": "Controls for browser report aggregation",
+      "declarations": [
+        "browser summary counts first failures and hides error details",
+        "browser comparison rejects different scenario sets"
+      ],
+      "links": [],
+      "parameters": [],
+      "sourceOnly": [],
+      "otherScenarios": [],
+      "register": null
+    },
+    {
       "path": "qa/verify/verify-ci.test.js",
-      "sha256": "a70502a3da464bf1f64ff9bbb6dd5aedb54f89b23ae63b20201fefba4bea2ecb",
+      "sha256": "6a38dedafd34f19cfea53cc34a34237a0a9e47698d7f534dad625b820860b301",
       "role": "support_control",
       "roleNote": "Named independent control tests, not owner catalogue: qa/verify/verify-ci.test.js",
       "declarations": [
@@ -4746,6 +4841,18 @@
       "register": null
     },
     {
+      "path": "scripts/ci-trends.js",
+      "sha256": "e6bec13d978eb3dfe47654bbf26857edb13c68c84eb4f8d8d103ea0f52477470",
+      "role": "tooling",
+      "roleNote": "Playwright result summary and comparison",
+      "declarations": [],
+      "links": [],
+      "parameters": [],
+      "sourceOnly": [],
+      "otherScenarios": [],
+      "register": null
+    },
+    {
       "path": "scripts/coverage-gates.js",
       "sha256": "07b35f872414760ff424ab965555ad2debb35f3f65ca0b18f5789bfc5a9d76ca",
       "role": "tooling",
@@ -4795,7 +4902,7 @@
     },
     {
       "path": "scripts/render-analysis-maps.js",
-      "sha256": "d7ac749d5a83c92d054a91c7aab45682846f376ef090a9bfa4e4c7c1f588bcf2",
+      "sha256": "84ed51dbc50fb21faf34b54bfc4c84bb449030d1037f431461c1ffafc2f49754",
       "role": "tooling",
       "roleNote": "Static checker or development tool; not a case: scripts/render-analysis-maps.js",
       "declarations": [],
@@ -4807,7 +4914,7 @@
     },
     {
       "path": "scripts/render-analysis.js",
-      "sha256": "63ad7f0c1ec3942181d5cfea27fa56aa57d29a87e7cfa492de9b632921d50093",
+      "sha256": "1aa974d74f1ef1997de365b376827b54abe2e097be5539c4ddd7a52258f77631",
       "role": "tooling",
       "roleNote": "Static checker or development tool; not a case: scripts/render-analysis.js",
       "declarations": [],
@@ -4843,7 +4950,7 @@
     },
     {
       "path": "scripts/test-source-inventory.js",
-      "sha256": "28125254e88b7d8628d7792c0e2af9243945a185d52ed1555b222ea6017f7ccc",
+      "sha256": "829bb86a0fadf77e90d37d1564836c05e13f8e0b2afa5a11f4f7c54e5fa0b60e",
       "role": "tooling",
       "roleNote": "Static checker or development tool; not a case: scripts/test-source-inventory.js",
       "declarations": [],
@@ -4867,7 +4974,7 @@
     },
     {
       "path": "scripts/verification-plan.js",
-      "sha256": "3cd272d5b3c20c6cdb949b286e4dda03b26911688c6f21c1a35f345703009ad3",
+      "sha256": "dbeab5021711c12e925d62754c30d6fd7f56b51441dbb6c37e079134f72a1b7c",
       "role": "tooling",
       "roleNote": "Static checker or development tool; not a case: scripts/verification-plan.js",
       "declarations": [],
@@ -4879,9 +4986,21 @@
     },
     {
       "path": "scripts/verify-ci.js",
-      "sha256": "fb3002060de94d2d4623c6567d1b9d227bcd4aabf5f9c1cbb50c10d6ab96fae2",
+      "sha256": "699b90c0be8fdc35beb2f6c13c6a0b4b61e5b632cc27c6ecc1d58aefa9826ca7",
       "role": "runner",
       "roleNote": "Execution orchestrator; not a case: scripts/verify-ci.js",
+      "declarations": [],
+      "links": [],
+      "parameters": [],
+      "sourceOnly": [],
+      "otherScenarios": [],
+      "register": null
+    },
+    {
+      "path": "scripts/verify-recovery.js",
+      "sha256": "532749271384bb35903c55e1ec134fdb623168694aa1bdb6c2a90567dc5f6fa2",
+      "role": "tooling",
+      "roleNote": "Read-only SQLite recovery verification",
       "declarations": [],
       "links": [],
       "parameters": [],

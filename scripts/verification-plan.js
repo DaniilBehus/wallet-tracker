@@ -10,7 +10,7 @@ const GROUPS = Object.freeze({
       args: ['detect', '--source', '.', '--redact', '--verbose', '--exit-code', '1'] },
   ],
   api: [
-    node('verify-controls', '--test', 'qa/verify/verify-ci.test.js', 'qa/e2e-controls/run.test.js', 'qa/runtime/runtime.test.js'),
+    node('verify-controls', '--test', 'qa/verify/verify-ci.test.js', 'qa/verify/trends.test.js', 'qa/e2e-controls/run.test.js', 'qa/runtime/runtime.test.js'),
     node('f13-traceability', 'scripts/traceability.js'),
     node('api-source-inventory', 'scripts/postman-api-inventory.js', '--check'),
     node('all-test-source-inventory', 'scripts/test-source-inventory.js', '--check'),
@@ -26,7 +26,7 @@ const GROUPS = Object.freeze({
     node('check', 'scripts/check.js'),
     node('openapi', 'scripts/check-openapi.js'),
     node('contract', '--test', 'qa/contract/contract.test.js'),
-    node('db', '--test', 'qa/db/migration.test.js', 'qa/db/goals.test.js'),
+    node('db', '--test', 'qa/db/migration.test.js', 'qa/db/goals.test.js', 'qa/db/recovery.test.js'),
     node('import', '--require', './qa/ai/support/no-network.js', '--test',
       'qa/import/synthetic-import.test.js', 'qa/import/provider-adapter.test.js',
       'qa/import/statement.test.js', 'qa/import/receipt.test.js'),

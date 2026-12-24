@@ -118,7 +118,7 @@ test('plan includes every enforced CI group and task exactly once', () => {
     selenium: ['selenium'],
     ai: ['ai-offline', 'ai-fixture', 'ai-browser'],
   });
-  assert.deepEqual(GROUPS.api[0].args, ['--test', 'qa/verify/verify-ci.test.js', 'qa/e2e-controls/run.test.js', 'qa/runtime/runtime.test.js']);
+  assert.deepEqual(GROUPS.api[0].args, ['--test', 'qa/verify/verify-ci.test.js', 'qa/verify/trends.test.js', 'qa/e2e-controls/run.test.js', 'qa/runtime/runtime.test.js']);
   assertSourceGates(GROUPS.api);
   assert.deepEqual(GROUPS.e2e[0].args, ['qa/e2e-runner/run.js']);
   const scripts = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).scripts;

@@ -31,7 +31,7 @@ Preskúmajte, ako sa funkcia osobného projektu dostane od obchodného pravidla 
 | [Mesačný rozpočet a odhad](docs/analysis/monthly-limit-process.md) | História, limit a zostatok na konci mesiaca | [SVG](docs/analysis/monthly-limit-process.svg) |
 | [Limity kategórií](docs/analysis/category-limit-process.md) | Stavy limitov a prechod na filtrované výdavky | [SVG](docs/analysis/category-limit-process.svg) |
 | [Kontrola a uloženie](docs/analysis/draft-save-sequence.md) | CSV, bločky, duplicity a bezpečné opakovanie | [SVG](docs/analysis/draft-save-sequence.svg) |
-| [Dátový model](docs/analysis/database.md) | 12 tabuliek a 14 vzťahov cudzích kľúčov | [SVG](docs/analysis/database.svg) |
+| [Dátový model](docs/analysis/database.md) | 14 tabuliek a 16 vzťahov cudzích kľúčov | [SVG](docs/analysis/database.svg) |
 
 **Sledujte jednu funkciu: rozpočty kategórií**
 
@@ -197,8 +197,8 @@ V prehliadači sa používa čisté HTML, CSS a JavaScript. Štyri behové závi
 ## Známe obmedzenia
 
 - Funkcia AI ešte nevyprodukovala výsledok zo skutočného modelu. Štítky korpusu vytvoril autor normalizéra a neboli nezávisle skontrolované.
-- Pokrytie telefónov používa emulované veľkosti obrazovky. Neexistuje matica testov medzi rôznymi prehliadačmi.
-- Aplikácia používa lokálne SQLite. Repozitár neobsahuje nastavenie nasadenia, Docker, penetračný test, sken zraniteľností závislostí ani offline synchronizáciu.
+- Pokrytie telefónov používa emulované veľkosti obrazovky. Vybrané testy sa spúšťajú aj vo Firefox a WebKit.
+- Aplikácia používa lokálne SQLite. [Docker Compose pre QA](docs/support/quality.md) používa dočasné údaje.
 - Na obmedzených hostiteľoch môže Playwright potrebovať oprávnenie na spustenie Chromium. GitHub Actions je referenčné prostredie prehliadača.
 - Toto je slovenská dokumentácia toho istého repozitára; bežiace používateľské rozhranie a spustiteľný kód zostávajú v pôvodnom jazyku. Snímky sú pôvodné dôkazy, nie preložené obrazovky.
 

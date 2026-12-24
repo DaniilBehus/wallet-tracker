@@ -34,3 +34,5 @@ node scripts/backup-database.js "C:/path/to/wallet.db" "C:/private/wallet-snapsh
 Rozhranie SQLite na online zálohovanie zahrnie aj potvrdené zápisy z WAL. Príkaz vyžaduje nový cieľový súbor a overí integritu aj cudzie kľúče. Kópia obsahuje všetky účty, odtlačky hesiel, platobné plány, platby a záznamy o opakovaných požiadavkách. Konfigurácia servera a podpisový kľúč sa spravujú samostatne.
 
 Pri obnove použite rovnaký príkaz so zálohou ako zdrojom a novým názvom cieľového súboru. Spustite testovaciu inštanciu na samostatnom porte s `DB_PATH` nastaveným na obnovenú databázu. Pred prepnutím bežnej inštancie porovnajte súčty a históriu platieb. Pôvodný súbor ponechajte až do prijatia obnovenej inštancie. Pri bežiacej databáze použite zálohovacie rozhranie SQLite, pretože potvrdené zápisy môžu byť ešte vo WAL.
+
+Na nácvik obnovy použite príkaz `node scripts/verify-recovery.js <snapshot.db>`. Vytvorí dočasnú kópiu, overí integritu, schému, odkazy a hodnoty vo všetkých tabuľkách a vypíše len počty. Úplná SQLite kópia obsahuje históriu rozpočtov aj vrátenia. Prenosný formát v1 nepodporuje vrátenia a uchováva len aktuálne nastavenia rozpočtu.

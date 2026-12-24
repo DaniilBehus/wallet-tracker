@@ -57,7 +57,7 @@ const MODELS = {
   database: {
     kind: 'mermaid',
     title: slovak ? 'Dátový model Wallet' : 'Wallet data model',
-    desc: slovak ? 'Dvanásť tabuliek a štrnásť cudzích kľúčov vrátane úspor, platieb a obnovy záloh.' : 'Twelve tables and fourteen foreign keys, including savings, payment evidence and backup restores.',
+    desc: slovak ? 'Štrnásť tabuliek a šestnásť cudzích kľúčov vrátane histórie rozpočtov a vrátení.' : 'Fourteen tables and sixteen foreign keys, including budget history and refunds.',
   },
   'use-cases': { kind: 'uml' },
 };

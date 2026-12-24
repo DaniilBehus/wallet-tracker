@@ -176,7 +176,7 @@
         "operationId": "getSettings",
         "tags": ["Settings"],
         "summary": "Read own current income and overall spending budget",
-        "description": "A fresh account, including an account with no settings row, reads monthly_income_cents=0 and monthly_limit_cents=null. These current settings apply to every queried month; no per-month history is stored.",
+        "description": "A fresh account, including an account with no settings row, reads monthly_income_cents=0 and monthly_limit_cents=null. The default summary retains current settings. History entries include a recorded monthly budget if known.",
         "parameters": [{ "$ref": "#/components/parameters/RequestId" }],
         "responses": {
           "200": { "$ref": "#/components/responses/SettingsAccepted" },
@@ -319,7 +319,7 @@
         "operationId": "patchTransaction",
         "tags": ["Transactions"],
         "summary": "Edit only supplied expense fields",
-        "description": "Strict nonempty JSON object: amount_cents,category_id,spent_on,note only. Unknown or server-owned id/user_id/schedule_id/created_at fields refused400. Omitted fields unchanged. Explicit spent_on=null refused400 (not today's default); valid edited date cannot exceed tomorrow. category_id=null/empty string clears, other values Number-converted to positive safe integers and ownership checked. note=null clears; other JSON values String-converted when possible, failed conversion returns400. Valid missing/foreign expense or categoryID404.",
+        "description": "Strict nonempty JSON object: amount_cents,category_id,spent_on,note and paired refunded_cents/expected_refunded_cents. Unknown or server-owned id/user_id/schedule_id/created_at fields refused400. Omitted fields unchanged. Explicit spent_on=null refused400 (not today's default); valid edited date cannot exceed tomorrow. category_id=null/empty string clears, other values Number-converted to positive safe integers and ownership checked. note=null clears; other JSON values String-converted when possible, failed conversion returns400. Valid missing/foreign expense or categoryID404. Refunds are cumulative and cannot exceed the expense or apply to a schedule payment. Stale refund changes return409.",
         "parameters": [{ "$ref": "#/components/parameters/RequestId" }, { "$ref": "#/components/parameters/Id" }],
         "requestBody": {
           "required": true,
@@ -330,6 +330,7 @@
           "400": { "$ref": "#/components/responses/InvalidRequest" },
           "401": { "$ref": "#/components/responses/Unauthorized" },
           "404": { "$ref": "#/components/responses/NotFound" },
+          "409": { "$ref": "#/components/responses/Conflict" },
           "413": { "$ref": "#/components/responses/PayloadTooLarge" },
           "500": { "$ref": "#/components/responses/InternalError" }
         }
@@ -1296,15 +1297,28 @@
           }
         }
       },
+      "HistoricalBudget": {
+        "type": "object",
+        "nullable": true,
+        "additionalProperties": false,
+        "required": ["monthly_income_cents", "monthly_limit_cents"],
+        "properties": {
+          "monthly_income_cents": { "$ref": "#/components/schemas/IncomeCents" },
+          "monthly_limit_cents": { "$ref": "#/components/schemas/BudgetLimit" }
+        },
+        "description": "Budget in effect for the period or null when no historical record exists."
+      },
       "SpendingPeriod": {
         "type": "object",
         "additionalProperties": false,
         "required": [
           "month",
           "total_cents",
-          "by_category"
+          "by_category",
+          "budget"
         ],
         "properties": {
+          "budget": { "$ref": "#/components/schemas/HistoricalBudget" },
           "month": {
             "type": "string"
           },
@@ -1803,6 +1817,31 @@
           }
         }
       },
+      "RefundedTransaction": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "amount_cents", "refunded_cents", "category_id", "spent_on", "note", "schedule_id", "created_at"],
+        "properties": {
+          "id": { "type": "integer", "minimum": 1 },
+          "amount_cents": { "$ref": "#/components/schemas/AmountCents" },
+          "refunded_cents": { "$ref": "#/components/schemas/AmountCents" },
+          "category_id": { "type": "integer", "nullable": true, "minimum": 1 },
+          "spent_on": { "$ref": "#/components/schemas/LocalDate" },
+          "note": { "type": "string", "nullable": true },
+          "schedule_id": { "type": "integer", "nullable": true, "minimum": 1 },
+          "created_at": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}$",
+            "description": "SQLite datetime('now') UTC timestamp with a space, not RFC3339/date-time. Do not parse stored local spent_on through timezone conversion."
+          }
+        }
+      },
+      "ExpenseRecord": {
+        "oneOf": [
+          { "$ref": "#/components/schemas/Transaction" },
+          { "$ref": "#/components/schemas/RefundedTransaction" }
+        ]
+      },
       "TransactionCreateRequest": {
         "type": "object",
         "additionalProperties": true,
@@ -1824,6 +1863,8 @@
         "minProperties": 1,
         "properties": {
           "amount_cents": { "$ref": "#/components/schemas/AmountCents" },
+          "refunded_cents": { "$ref": "#/components/schemas/IncomeCents" },
+          "expected_refunded_cents": { "$ref": "#/components/schemas/IncomeCents" },
           "category_id": { "$ref": "#/components/schemas/CategoryIdInput" },
           "spent_on": { "$ref": "#/components/schemas/LocalDate" },
           "note": { "$ref": "#/components/schemas/StringifiedInput" }
@@ -1835,7 +1876,7 @@
         "additionalProperties": false,
         "required": ["items", "total"],
         "properties": {
-          "items": { "type": "array", "items": { "$ref": "#/components/schemas/Transaction" } },
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/ExpenseRecord" } },
           "total": { "type": "integer", "minimum": 0, "description": "Current matching row count before limit/offset, not this page's length." }
         }
       },
@@ -1844,7 +1885,7 @@
         "additionalProperties": false,
         "required": ["items", "total", "next_cursor"],
         "properties": {
-          "items": { "type": "array", "items": { "$ref": "#/components/schemas/Transaction" } },
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/ExpenseRecord" } },
           "total": { "type": "integer", "minimum": 0, "description": "Current matching row count; this is not a snapshot total." },
           "next_cursor": { "type": "string", "nullable": true, "maxLength": 512, "description": "Continuation token, or null for zero limit/end of current list." }
         }
@@ -2122,7 +2163,7 @@
       "TransactionAccepted": {
         "description": "Edited own expense with persisted fields.",
         "headers": { "X-Request-Id": { "$ref": "#/components/headers/RequestId" } },
-        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Transaction" } } }
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ExpenseRecord" } } }
       },
       "KeyedConflict": {
         "description": "IDEMPOTENCY_CONFLICT for changed canonical payload or IDEMPOTENCY_REPLAY_UNAVAILABLE when the original record was deleted.",

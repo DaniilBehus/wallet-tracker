@@ -152,3 +152,22 @@ CREATE TABLE IF NOT EXISTS savings_entries (
   FOREIGN KEY (user_id, goal_id) REFERENCES savings_goals(user_id, id) ON DELETE CASCADE,
   UNIQUE (user_id, id)
 );
+
+-- Each change takes effect from the user's current calendar month.
+CREATE TABLE IF NOT EXISTS monthly_budgets (
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  month TEXT NOT NULL,
+  monthly_income_cents INTEGER NOT NULL CHECK (monthly_income_cents >= 0),
+  monthly_limit_cents INTEGER CHECK (monthly_limit_cents IS NULL OR monthly_limit_cents >= 0),
+  PRIMARY KEY (user_id, month)
+);
+
+-- Confirmed refunds are separate from the original amount used by import replay.
+CREATE TABLE IF NOT EXISTS transaction_refunds (
+  transaction_id INTEGER PRIMARY KEY REFERENCES transactions(id) ON DELETE CASCADE,
+  refunded_cents INTEGER NOT NULL CHECK (refunded_cents BETWEEN 1 AND 100000000)
+);
+
+CREATE VIEW IF NOT EXISTS net_transactions AS
+SELECT t.*, t.amount_cents - COALESCE(r.refunded_cents, 0) AS net_cents
+FROM transactions t LEFT JOIN transaction_refunds r ON r.transaction_id = t.id;

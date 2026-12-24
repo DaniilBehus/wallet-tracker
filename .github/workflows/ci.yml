@@ -129,12 +129,29 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
       - run: npm ci
-      - name: Install Chromium and WebKit
-        run: npx playwright install --with-deps chromium webkit
+      - name: Install Chromium, Firefox and WebKit
+        run: npx playwright install --with-deps chromium firefox webkit
       - name: Run browser and accessibility verification group
         env:
           WALLET_WEBKIT: '1'
+          WALLET_FIREFOX: '1'
         run: node scripts/verify-ci.js --group e2e
+      - name: Summarize Playwright attempts
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: |
+          $walletReports = @(Get-ChildItem qa/reports/playwright-main/results-*.json -ErrorAction SilentlyContinue)
+          if ($walletReports.Count -eq 0) { exit 0 }
+          if ($walletReports.Count -ne 1) { throw 'Expected one report from this job' }
+          node scripts/ci-trends.js $walletReports[0].FullName > qa/reports/browser-summary.json
+      - name: Retain browser metrics
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-summary-${{ github.run_id }}-${{ github.run_attempt }}
+          path: qa/reports/browser-summary.json
+          if-no-files-found: ignore
+          retention-days: 30
       - name: Retain browser verification verdict
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4

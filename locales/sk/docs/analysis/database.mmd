@@ -13,6 +13,18 @@ erDiagram
     savings_goals ||..o{ savings_entries : "user_id a goal_id"
     transactions ||--o| schedule_payments : "jeden záznam platby"
     schedules ||..o{ schedule_payments : "eviduje platby"
+    users ||--o{ monthly_budgets : "história rozpočtov"
+    transactions ||--o| transaction_refunds : "celková refundácia"
+    monthly_budgets {
+        INTEGER user_id PK, FK
+        TEXT month PK
+        INTEGER monthly_income_cents
+        INTEGER monthly_limit_cents
+    }
+    transaction_refunds {
+        INTEGER transaction_id PK, FK
+        INTEGER refunded_cents
+    }
     users {
         INTEGER id PK "NOT NULL; automatický prírastok"
         TEXT email UK "NOT NULL"

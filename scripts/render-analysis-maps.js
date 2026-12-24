@@ -133,13 +133,13 @@ const models = [
   ],
   [
     "database", "Wallet data model", "Dátový model Wallet",
-    "12 SQLite tables and their declared relationships",
-    "12 tabuliek SQLite a ich deklarované vzťahy",
+    "14 SQLite tables and their declared relationships",
+    "14 tabuliek SQLite a ich deklarované vzťahy",
     [
       ["Account and spending", "Účet a výdavky", [
-        ["users → categories, settings, schedules, transactions","users → categories, settings, schedules, transactions"],
+        ["users → settings and monthly_budgets","users → settings a monthly_budgets"],
         ["categories → schedules and transactions (optional)","categories → schedules a transactions (voliteľné)"],
-        ["schedules → transactions (optional)","schedules → transactions (voliteľné)"],
+        ["transactions → transaction_refunds (optional)","transactions → transaction_refunds (voliteľné)"],
       ]],
       ["Payment evidence", "Evidencia platieb", [
         ["transactions → schedule_payments (0..1 per expense)","transactions → schedule_payments (0..1 na výdavok)"],

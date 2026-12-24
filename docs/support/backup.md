@@ -57,3 +57,5 @@ compare totals and payment history before switching the normal instance to it.
 Keep the original file until the restored instance is accepted. Test against a
 separate port and database. Do not copy a live SQLite database using a plain
 file copy while its WAL may contain committed writes.
+
+Run `node scripts/verify-recovery.js <snapshot.db>` to rehearse restore. It works in temporary files, verifies integrity, schema, foreign keys and every table's values, and prints counts only. The full SQLite copy includes budget history and refunds. The portable v1 format supports current budget settings only and refuses profiles with linked refunds.

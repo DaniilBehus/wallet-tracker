@@ -7,8 +7,12 @@ Tieto funkcie sú dostupné po prihlásení v serverovej aplikácii. [Wallet Off
 ## Ako zistiť, čo sa zmenilo
 
 1. Otvorte **Month**. Tlačidlami **Previous month** a **Next month** prechádzajte medzi mesiacmi. Tlačidlo **This month** vás vráti do aktuálneho mesiaca.
-2. Graf zobrazuje šesť mesiacov končiacich vybraným mesiacom. Mesiac bez výdavkov má nulovú hodnotu. Porovnanie vychádza z celého predchádzajúceho mesiaca, hoci aktuálny mesiac ešte trvá. V minulých mesiacoch vidíte len výdavky. Príjem a limity vychádzajú z aktuálnych nastavení.
+2. Graf zobrazuje šesť mesiacov končiacich vybraným mesiacom. Mesiac bez výdavkov má nulovú hodnotu. Porovnanie vychádza z celého predchádzajúceho mesiaca, hoci aktuálny mesiac ešte trvá. V minulých mesiacoch vidíte aj posledný známy príjem a celkový limit platný pre daný mesiac. Staršie obdobia bez záznamu sú označené ako nedostupné.
 3. Cez **Filter by category** otvorte položky danej kategórie. V časti **Search & filter** môžete vyhľadávať podľa poznámky, dátumov v rámci mesiaca, kategórie alebo sumy. **Show more** zachová filtre. **Reset** opäť zobrazí všetky položky vybraného mesiaca. Filtre nemenia graf ani mesačný súčet.
+
+### Vrátenie peňazí
+
+Otvorte bežný alebo importovaný výdavok a v poli **Total refunded (€)** zadajte celkovú vrátenú sumu. Nákup za 100 € s vrátením 30 € sa započíta ako 70 € v mesiaci nákupu. Pri úplnom vrátení zostane záznam s čistou sumou 0 €. Prázdne pole zruší opravu. Pri importovanom výdavku použite pôvodný záznam. Platby z plánov sa v tejto verzii neupravujú cez vrátenie.
 
 ## Odhad zostatku na konci mesiaca
 

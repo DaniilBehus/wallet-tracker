@@ -31,7 +31,7 @@ function parseArgs(args) {
 function safeChildEnv(source = process.env) {
   const allowed = new Set([
     'PATH', 'PATHEXT', 'SYSTEMROOT', 'WINDIR', 'TEMP', 'TMP', 'HOME',
-    'USERPROFILE', 'APPDATA', 'LOCALAPPDATA', 'PYTHON', 'PYTHONUTF8',
+    'USERPROFILE', 'APPDATA', 'LOCALAPPDATA', 'PYTHON', 'PYTHONUTF8', 'PYTHONPATH',
     'LANG', 'LC_ALL', 'XDG_CACHE_HOME',
   ]);
   const out = {};
@@ -40,6 +40,7 @@ function safeChildEnv(source = process.env) {
   }
   // CI affects Playwright retry/forbidOnly; never inherit provider or DB env.
   if (source.GITHUB_ACTIONS === 'true' || source.CI === 'true') out.CI = 'true';
+  if (source.WALLET_FIREFOX === '1') out.WALLET_FIREFOX = '1';
   if (source.WALLET_WEBKIT === '1') out.WALLET_WEBKIT = '1';
   out.WALLET_AI_MODE = 'off';
   out.WALLET_AI_EVAL_LIVE = 'false';

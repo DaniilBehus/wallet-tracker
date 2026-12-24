@@ -13,8 +13,8 @@ function recentSpending(db, userId, month, end) {
   }
   const start = months.keys().next().value + '-01';
   const rows = db.prepare(`
-    SELECT substr(t.spent_on, 1, 7) AS period, t.category_id, c.name, SUM(t.amount_cents) AS total_cents
-    FROM transactions t LEFT JOIN categories c ON c.id = t.category_id AND c.user_id = t.user_id
+    SELECT substr(t.spent_on, 1, 7) AS period, t.category_id, c.name, SUM(t.net_cents) AS total_cents
+    FROM net_transactions t LEFT JOIN categories c ON c.id = t.category_id AND c.user_id = t.user_id
     WHERE t.user_id = ? AND t.spent_on BETWEEN ? AND ?
     GROUP BY period, t.category_id
     ORDER BY period, total_cents DESC, t.category_id

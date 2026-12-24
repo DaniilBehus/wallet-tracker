@@ -870,6 +870,57 @@ test('support_control: savings archive round trip with signed entries', async ()
   assert.deepEqual(restored.body, archive);
 });
 
+test('support_control: linked refunds preserve ownership and net reporting', async () => {
+  const { token, categories } = await user(off, 'refund');
+  const other = await user(off, 'refund-other');
+  const draft = { amount_cents: 10000, spent_on: '2025-03-16', category_id: categories[0].id };
+  const expense = (await call(off, 'POST', '/api/transactions', 201, { token, body: draft })).body;
+  const route = '/api/transactions/' + expense.id;
+  const patch = (amount, expected, status = 200, owner = token) => call(off, 'PATCH', route, status, {
+    token: owner, body: { refunded_cents: amount, expected_refunded_cents: expected },
+  });
+  await patch(3000, 0, 404, other.token);
+  await patch(10001, 0, 400);
+  assert.equal((await patch(3000, 0)).body.refunded_cents, 3000);
+  assert.equal((await patch(3000, 0)).body.refunded_cents, 3000);
+  await patch(4500, 0, 409);
+  await call(off, 'GET', '/api/backup', 409, { token });
+
+  const assertSpent = async expected => {
+    const response = await call(off, 'GET', '/api/summary?month=2025-03&history=1', 200, { token });
+    assert.equal(response.body.total_cents, expected);
+    assert.equal(response.body.by_category[0].total_cents, expected);
+    assert.equal(response.body.history.at(-1).total_cents, expected);
+  };
+  await assertSpent(7000);
+  await patch(10000, 3000);
+  await assertSpent(0);
+  assert.equal((await patch(0, 10000)).body.refunded_cents, undefined);
+  await assertSpent(10000);
+});
+
+test('support_control: historical budget uses the last known month with zero and null preserved', async () => {
+  const { token } = await user(off, 'history-budget');
+  const payload = (await call(off, 'GET', '/api/summary?month=2025-05&history=1', 200, { token })).body;
+  assert.equal(payload.history.at(-1).budget, null);
+  const owner = Number(JSON.parse(Buffer.from(token.split('.')[1], 'base64url')).sub);
+  const file = new Database(off.databasePath);
+  try {
+    const insert = file.prepare('INSERT INTO monthly_budgets VALUES (?, ?, ?, ?)');
+    insert.run(owner, '2025-01', 200000, 0);
+    insert.run(owner, '2025-03', 250000, null);
+  } finally { file.close(); }
+  await call(off, 'PATCH', '/api/settings', 200, {
+    token, body: { monthly_income_cents: 300000, monthly_limit_cents: 100000 },
+  });
+  const result = await call(off, 'GET', '/api/summary?month=2025-05&history=1', 200, { token });
+  assert.deepEqual(result.body.history.map(m => m.budget), [
+    null, { monthly_income_cents: 200000, monthly_limit_cents: 0 },
+    { monthly_income_cents: 200000, monthly_limit_cents: 0 },
+    ...Array(3).fill({ monthly_income_cents: 250000, monthly_limit_cents: null }),
+  ]);
+});
+
 test('TC-CONTRACT-011: complete observed matrix, unexercised statuses and log privacy', () => {
   assertObservedSuccess(validated.operations, observed);
   // A pure copied-matrix control, not a fabricated HTTP observation. Auth

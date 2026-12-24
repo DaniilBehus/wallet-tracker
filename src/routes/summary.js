@@ -4,7 +4,7 @@ const express = require('express');
 const { db } = require('../db');
 const { recentSpending, forecast } = require('../forecast');
 const { monthBounds, today } = require('../dates');
-const { readSettings, limitState } = require('../settings');
+const { readSettings, readBudgetHistory, limitState } = require('../settings');
 const v = require('../validate');
 
 const router = express.Router();
@@ -33,8 +33,8 @@ const readSummary = db.transaction((userId, month, bounds, asOf, options) => {
 
   const { total_cents: totalCents } = db
     .prepare(
-      `SELECT COALESCE(SUM(amount_cents), 0) AS total_cents
-       FROM transactions
+      `SELECT COALESCE(SUM(net_cents), 0) AS total_cents
+       FROM net_transactions
        WHERE user_id = ? AND spent_on >= ? AND spent_on <= ?`
     )
     .get(...params);
@@ -47,8 +47,8 @@ const readSummary = db.transaction((userId, month, bounds, asOf, options) => {
       `SELECT t.category_id AS category_id,
               c.name        AS name,
               c.monthly_limit_cents,
-              SUM(t.amount_cents) AS total_cents
-       FROM transactions t
+              SUM(t.net_cents) AS total_cents
+       FROM net_transactions t
        LEFT JOIN categories c ON c.id = t.category_id AND c.user_id = t.user_id
        WHERE t.user_id = ? AND t.spent_on >= ? AND t.spent_on <= ?
        GROUP BY t.category_id
@@ -89,7 +89,7 @@ const readSummary = db.transaction((userId, month, bounds, asOf, options) => {
     by_category: byCategory,
     ...(options.history && {
       current_month: asOf.slice(0, 7),
-      history: recentSpending(db, userId, month, bounds.to),
+      history: readBudgetHistory(userId, recentSpending(db, userId, month, bounds.to), asOf.slice(0, 7), settings),
     }),
     ...(options.forecast && {
       forecast: forecast(db, userId, asOf, incomeCents - totalCents),

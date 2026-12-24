@@ -55,7 +55,7 @@ function expectedRole(file) {
   if (/^qa\/e2e\/(?!ai\/)(?:[^/]+\/)*[^/]+\.(?:spec|test)\.(?:[cm]?[jt]sx?)$/.test(file) &&
       file !== 'qa/e2e/synthetic-import.spec.js') return 'main_browser';
   if (/^qa\/python\/test_[^/]+\.py$/.test(file) &&
-      file !== 'qa/python/test_ai_keyed.py') return 'main_python';
+      !['qa/python/test_ai_keyed.py', 'qa/python/test_finance_bdd.py'].includes(file)) return 'main_python';
   if (/^qa\/selenium\/test_[^/]+\.py$/.test(file)) return 'main_selenium';
   if (file === 'qa/db/migration.test.js') return 'main_db';
   if (file === 'qa/contract/contract.test.js') return 'main_contract';
