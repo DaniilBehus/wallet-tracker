@@ -40,11 +40,32 @@ date;description;amount;currency;id
 - Uprednostnite jedinečné ID transakcie. Bez ID sa záznam identifikuje podľa súboru a riadka. Skontrolujte prekrývajúce sa výpisy. Pri rovnakom dátume a sume s odlišným ID musíte výslovne rozhodnúť, či ide o ďalší výdavok.
 - Pri strate odpovede zopakujte rovnaké potvrdenie. Rovnaké ID so zmenenými údajmi alebo po odstránení pôvodného výdavku môže spôsobiť konflikt. Z neplatnej dávky sa neuloží žiadny riadok.
 
+#### Ako skontrolovať sumy vo výpise
+
+Po výbere **Preview selected** sa v časti **Statement breakdown** zobrazí súčet platných výdavkov v EUR z celého súboru. Vynechané riadky sú uvedené osobitne. Dôvod nájdete cez **Edit selection**. Pri každej skupine vidíte počet riadkov a pôvodnú sumu z výpisu.
+
+| Stav | Príklad | Čo sa stane po potvrdení |
+|---|---:|---|
+| Already imported | 80 € | Výdavok už bol importovaný. |
+| Ready to import | 35 € | Wallet pridá vybrané výdavky. |
+| Needs review | 5 € | Možná duplicita sa pridá len vtedy, ak ju označíte ako samostatný výdavok. |
+| Not selected | 0 € | Tieto riadky sa nekontrolovali a neuložia sa. |
+
+Z pôvodných 120 € sa uloží 35 €. Ak je aj nákup za 5 € samostatný výdavok, označte ho a suma na import stúpne na 40 €. Ak ste sumu upravili, pri tlačidle **Confirm import** vidíte sumu po úprave. [Test prekrývajúcich sa výpisov](../../../../qa/e2e/month.spec.js#L977)
+
 ### Pokladničný blok
 
 Vyberte obrázok JPEG, PNG alebo WebP do 10 MiB. Pri prvom použití sa zo servera Wallet načíta modul OCR, jedna verzia jadra WebAssembly a anglické jazykové dáta, spolu približne 7 MB. Rozpoznávanie prebieha v zariadení. Fotografia zostáva v prehliadači.
 
 Porovnajte návrh s blokom. Aplikácia hľadá vytlačenú celkovú sumu v eurách, dátum a možný názov predajne. Presnosť závisí od kvality fotografie, jazyka a rozloženia textu. Chýbajúce polia doplňte ručne a vyberte kategóriu. **Cancel** zruší návrh. Rovnaká fotografia zachová identifikátor. Ďalšia fotografia toho istého nákupu môže vyžadovať ručnú kontrolu.
+
+[Test rozpoznávania v prehliadači](../../../../qa/e2e/month.spec.js#L914) používa tri umelo vytvorené obrázky PNG. Výsledky sa vzťahujú na tieto ukážky. Pri fotografiách z telefónu môže presnosť ovplyvniť napríklad odlesk alebo rozmazanie.
+
+| Ukážka | Čo je na bloku | Očakávaný návrh |
+|---|---|---|
+| MESTO MARKET | CELKOM 8,40 € | 13. 3. 2025 · 8,40 € |
+| GREEN MARKET | SPOLU 12,50 €, DPH 2 €, hotovosť 20 €, výdavok 7,50 € | 14. 3. 2025 · 12,50 € |
+| MINI MARKET | SPOLU 6,50 €, CELKOM 9,50 € | 15. 3. 2025 · sumu zadajte ručne |
 
 ### Obsah záloh
 

@@ -44,3 +44,16 @@
 .wi-panel input[type=file] { min-height: var(--tap); padding: 10px; height: auto; }
 .wi-panel summary { cursor: pointer; color: var(--accent); margin-bottom: 6px; }
 #wallet-import-dialog * { scroll-margin-block-start: 90px; }
+
+.wi-breakdown { padding: 14px; border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.wi-breakdown h4 { margin: 0; }
+.wi-breakdown dl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+  margin: 12px 0 0;
+  font-size: .9rem;
+}
+.wi-breakdown dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.wi-breakdown dt:first-child, .wi-breakdown dd:first-of-type { font-weight: 700; }
+.wi-breakdown p { margin-top: 10px; }

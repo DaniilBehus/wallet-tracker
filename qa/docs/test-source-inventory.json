@@ -41,15 +41,15 @@
       "main_contract": 24,
       "support_control": 138,
       "main_db": 6,
-      "main_browser": 119,
-      "provisional_import": 19,
+      "main_browser": 121,
+      "provisional_import": 22,
       "main_load": 0,
       "main_python": 17,
       "main_selenium": 8,
       "tooling": 0
     },
     "parameters": 20,
-    "browserSupportControls": 28
+    "browserSupportControls": 30
   },
   "mainCaseLinks": {
     "TC-API-001": [
@@ -5065,7 +5065,7 @@
       "path": "qa/e2e/month.spec.js",
       "role": "main_browser",
       "roleNote": "Browser Playwright: qa/e2e/month.spec.js",
-      "sha256": "587d07aa53f537d81dae632e2bc35148f028f4da190106dfecb8c605dd7fa69e",
+      "sha256": "3ff5747dea6ea264d6598dd8df7edfa33665a1b04104efdd85d4940e1f3f8049",
       "declarations": [
         "support_control: an older JSON body cannot replace a newer Month state",
         "support_control: old 401 after new sign-in cannot sign out or overwrite the new account",
@@ -5093,7 +5093,9 @@
         "support_control: offline expense survives restart and can be restored from its backup",
         "support_control: interrupted offline cache update preserves the installed build",
         "support_control: a large offline profile can grow and restore beyond the portable limit",
-        "support_control: local receipt review reads a printed total and only saves on confirmation"
+        "support_control: local receipt review reads a printed total and only saves on confirmation",
+        "support_control: overlapping statements reconcile before an explicit duplicate decision",
+        "support_control: statement edits preserve original totals and leave unselected debits unchecked"
       ],
       "links": [
         {
@@ -5243,6 +5245,18 @@
           "classification": "support_control",
           "sourceMarker": "support_control: local receipt review reads a printed total and only saves on confirmation",
           "reason": "Integrated Wallet regression for local receipt review reads a printed total and only saves on confirmation."
+        },
+        {
+          "scenario": "support_control: overlapping statements reconcile before an explicit duplicate decision",
+          "classification": "support_control",
+          "sourceMarker": "support_control: overlapping statements reconcile before an explicit duplicate decision",
+          "reason": "Browser regression for statement totals and explicit import choices."
+        },
+        {
+          "scenario": "support_control: statement edits preserve original totals and leave unselected debits unchecked",
+          "classification": "support_control",
+          "sourceMarker": "support_control: statement edits preserve original totals and leave unselected debits unchecked",
+          "reason": "Browser regression for statement totals and explicit import choices."
         }
       ],
       "register": null
@@ -5977,9 +5991,12 @@
       "path": "qa/import/statement.test.js",
       "role": "provisional_import",
       "roleNote": "Local expense import controls with synthetic data: qa/import/statement.test.js",
-      "sha256": "4694a0351cb5ad5ec18e405d99c236dd64e6c04a4349675494b6bde4f6534e99",
+      "sha256": "c8804def9ea635f0e14f128bec941f8858b465fcf39a45adfbe1c3f71804babb",
       "declarations": [
         "CSV maps explicit dates, quotes and cents and explains skipped lines",
+        "statement reconciliation accounts for every valid debit exactly once",
+        "accepting a match moves its original value to ready and only submits the edited cents",
+        "skipped CSV rows never enter the debit total or the unselected balance",
         "overlapping CSV imports replay after restart and changed IDs roll back the batch",
         "same-day matches need a decision; receipts and distinct statement IDs can coexist"
       ],
@@ -5989,6 +6006,18 @@
         {
           "id": "SRC-IMPORT-5E0B81079794",
           "scenario": "CSV maps explicit dates, quotes and cents and explains skipped lines"
+        },
+        {
+          "id": "SRC-IMPORT-EB8EB23041E7",
+          "scenario": "statement reconciliation accounts for every valid debit exactly once"
+        },
+        {
+          "id": "SRC-IMPORT-CCDAD3864EB5",
+          "scenario": "accepting a match moves its original value to ready and only submits the edited cents"
+        },
+        {
+          "id": "SRC-IMPORT-40B1A338A33E",
+          "scenario": "skipped CSV rows never enter the debit total or the unselected balance"
         },
         {
           "id": "SRC-IMPORT-535B06A64D88",
@@ -6925,7 +6954,7 @@
     },
     "manifest": {
       "path": "qa/traceability/test-source-manifest.json",
-      "sha256": "1f0fe87e8dc952c326cb86c80e36d6e293ec5c8b9e8d8fd7db5b2b4961721df9"
+      "sha256": "90ab0ba990e191e80b056eb75b7b23d8c9421d16c14ac36e43ef86e7e5187058"
     },
     "apiInventory": {
       "path": "qa/docs/postman-api-inventory.json",
