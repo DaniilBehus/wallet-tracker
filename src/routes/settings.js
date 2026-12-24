@@ -23,4 +23,16 @@ router.put('/', (req, res) => {
   res.status(200).json(writeSettings(req.userId, { incomeCents, limitCents }));
 });
 
+// PATCH updates only the fields submitted by this client.
+router.patch('/', (req, res) => {
+  const body = req.body;
+  const fields = v.patchFields(body, {
+    allowed: ['monthly_income_cents', 'monthly_limit_cents'], serverOwned: ['user_id'],
+  });
+  const incomeCents = fields.includes('monthly_income_cents')
+    ? v.incomeCents(body.monthly_income_cents) : undefined;
+  const limitCents = v.limitCents(body.monthly_limit_cents);
+  res.status(200).json(writeSettings(req.userId, { incomeCents, limitCents }));
+});
+
 module.exports = router;

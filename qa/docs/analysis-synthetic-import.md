@@ -2,6 +2,8 @@
 
 # Synthetic expense import — provisional analysis
 
+This analysis covers the original `synthetic-demo-v1` example. The current [statement and receipt workflow](../../docs/support/planning.md) uses shared preview and confirmation. Synthetic checks live in `qa/import/statement.test.js`, `qa/import/receipt.test.js` and `qa/e2e/month.spec.js`.
+
 > Agent-authored proposal for a personal-project demonstrator. The owner has not reviewed or accepted these business choices. No bank connection, real external account, or real transaction data is in scope.
 
 [← Back to README](../../README.md) · [Architecture](../../spec/architecture.md) · [Next: API contract →](../../spec/openapi.json)

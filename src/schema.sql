@@ -103,3 +103,52 @@ CREATE TABLE IF NOT EXISTS transaction_requests (
   created_at     TEXT    NOT NULL DEFAULT (datetime('now')),
   PRIMARY KEY (user_id, operation_key)
 );
+
+-- Schedule creation has its own account-scoped key space.
+CREATE TABLE IF NOT EXISTS schedule_create_requests (
+  user_id        INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  operation_key  TEXT NOT NULL,
+  payload_hash   TEXT NOT NULL,
+  schedule_id    INTEGER NOT NULL,
+  response_json  TEXT NOT NULL,
+  PRIMARY KEY (user_id, operation_key)
+);
+
+CREATE TABLE IF NOT EXISTS portable_backup_restores (
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  digest TEXT NOT NULL,
+  PRIMARY KEY (user_id, digest)
+);
+
+-- Each payment records the period it cleared even if the schedule is edited.
+-- Existing transactions without this evidence remain unassigned.
+CREATE TABLE IF NOT EXISTS schedule_payments (
+  transaction_id INTEGER PRIMARY KEY REFERENCES transactions(id) ON DELETE CASCADE,
+  schedule_id INTEGER NOT NULL REFERENCES schedules(id) ON DELETE CASCADE,
+  period TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_pay_schedule ON schedule_payments(schedule_id, period);
+
+-- Goals are a savings ledger. No transaction or spending limit is changed.
+-- Client-generated IDs double as retry keys. The local sequence preserves
+-- insert order for the running balance, including multiple corrections a day.
+CREATE TABLE IF NOT EXISTS savings_goals (
+  seq INTEGER PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  target_cents INTEGER NOT NULL CHECK (target_cents BETWEEN 1 AND 100000000),
+  due_on TEXT,
+  archived INTEGER NOT NULL CHECK (archived IN (0, 1)),
+  UNIQUE (user_id, id)
+);
+CREATE TABLE IF NOT EXISTS savings_entries (
+  seq INTEGER PRIMARY KEY,
+  user_id INTEGER NOT NULL,
+  goal_id TEXT NOT NULL,
+  id TEXT NOT NULL,
+  amount_cents INTEGER NOT NULL CHECK (amount_cents BETWEEN -100000000 AND 100000000 AND amount_cents <> 0),
+  recorded_on TEXT NOT NULL,
+  FOREIGN KEY (user_id, goal_id) REFERENCES savings_goals(user_id, id) ON DELETE CASCADE,
+  UNIQUE (user_id, id)
+);

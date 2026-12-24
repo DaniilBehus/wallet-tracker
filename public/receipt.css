@@ -1,0 +1,5 @@
+.receipt-reader { display: grid; gap: 10px; min-width: 0; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.receipt-reader p { color: var(--muted); font-size: 0.9rem; margin: 0; }
+.receipt-reader p:empty { display: none; }
+.receipt-reader img { max-height: 200px; max-width: 100%; justify-self: center; border-radius: 8px; }
+.receipt-reader input { display: block; min-width: 0; width: 100%; margin-top: 6px; }

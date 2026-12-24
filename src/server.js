@@ -78,9 +78,26 @@ app.use('/api/schedules', rememberMount, requireAuth, require('./routes/schedule
 app.use('/api/summary', rememberMount, requireAuth, require('./routes/summary'));
 app.use('/api/settings', rememberMount, requireAuth, require('./routes/settings'));
 app.use('/api/ai', rememberMount, requireAuth, require('./routes/ai'));
+app.use('/api/goals', rememberMount, requireAuth, require('./routes/goals'));
+app.use('/api/backup', rememberMount, requireAuth, require('./routes/backup'));
 
 // The app itself. Declared after the API so that no static file can ever
 // shadow an endpoint.
+// Only the browser OCR entry points are public. Keep node_modules private.
+const ocrAssets = {
+  'worker.min.js': 'tesseract.js/dist/worker.min.js',
+  'tesseract.esm.min.js': 'tesseract.js/dist/tesseract.esm.min.js',
+  'eng.traineddata.gz': '@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz',
+};
+for (const variant of ['', '-simd', '-relaxedsimd']) {
+  const name = 'tesseract-core' + variant + '-lstm.wasm.js';
+  ocrAssets[name] = 'tesseract.js-core/' + name;
+}
+app.use('/ocr', (req, res, next) => {
+  const file = req.path.slice(1);
+  if (!['GET', 'HEAD'].includes(req.method) || !Object.hasOwn(ocrAssets, file)) return next();
+  res.sendFile(path.join(__dirname, '..', 'node_modules', ocrAssets[file]));
+});
 app.use(express.static(path.join(__dirname, '..', 'public')));
 
 // An unknown /api path is a 404 in the standard error shape, not Express's

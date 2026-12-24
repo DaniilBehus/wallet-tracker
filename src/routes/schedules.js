@@ -56,27 +56,63 @@ function shape(row) {
 const findForUser = (id, userId) =>
   db.prepare('SELECT * FROM schedules WHERE id = ? AND user_id = ?').get(id, userId);
 
+function insertSchedule(userId, { name, amount, categoryId, day, starts, count }) {
+  v.ownedCategoryId(categoryId, userId);
+  scheduleNextDue(day, starts);
+  const info = db.prepare(
+    `INSERT INTO schedules
+       (user_id, name, amount_cents, category_id, day_of_month, starts_on, total_count)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`
+  ).run(userId, name, amount, categoryId, day, starts, count);
+  return shape(findForUser(Number(info.lastInsertRowid), userId));
+}
+
+const createWithKey = db.transaction((userId, key, payload, hash) => {
+  const prior = db.prepare(
+    'SELECT * FROM schedule_create_requests WHERE user_id = ? AND operation_key = ?'
+  ).get(userId, key);
+  if (prior) {
+    if (prior.payload_hash !== hash) {
+      throw new ApiError(409, 'IDEMPOTENCY_CONFLICT', 'This key was already used for a different schedule');
+    }
+    if (!findForUser(prior.schedule_id, userId)) {
+      throw new ApiError(409, 'IDEMPOTENCY_REPLAY_UNAVAILABLE', 'The original schedule no longer exists');
+    }
+    return { schedule: JSON.parse(prior.response_json), replayed: true };
+  }
+
+  const schedule = insertSchedule(userId, payload);
+  db.prepare(
+    `INSERT INTO schedule_create_requests (user_id, operation_key, payload_hash, schedule_id, response_json)
+     VALUES (?, ?, ?, ?, ?)`
+  ).run(userId, key, hash, schedule.id, JSON.stringify(schedule));
+  return { schedule, replayed: false };
+});
+
 // POST /api/schedules
 router.post('/', (req, res) => {
   const body = req.body || {};
+  const userId = req.userId;
   const name = v.name(body.name);
-  const amountCents = v.amountCents(body.amount_cents);
-  const categoryId = v.ownedCategoryId(body.category_id, req.userId);
-  const dayOfMonth = v.dayOfMonth(body.day_of_month);
-  const startsOn = v.startsOn(body.starts_on);
-  const totalCount = v.totalCount(body.total_count);
-  v.loanTotalCents(amountCents, totalCount);
-  scheduleNextDue(dayOfMonth, startsOn); // refuse overflow before INSERT
-
-  const info = db
-    .prepare(
-      `INSERT INTO schedules
-         (user_id, name, amount_cents, category_id, day_of_month, starts_on, total_count)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`
-    )
-    .run(req.userId, name, amountCents, categoryId, dayOfMonth, startsOn, totalCount);
-
-  res.status(201).json(shape(findForUser(Number(info.lastInsertRowid), req.userId)));
+  const amount = v.amountCents(body.amount_cents);
+  const categoryId = body.category_id === undefined || body.category_id === null || body.category_id === ''
+    ? null : v.id(body.category_id, 'category_id');
+  const day = v.dayOfMonth(body.day_of_month);
+  const starts = v.startsOn(body.starts_on);
+  const count = v.totalCount(body.total_count);
+  v.loanTotalCents(amount, count);
+  const payload = { name, amount, categoryId, day, starts, count };
+  const key = req.get('Idempotency-Key');
+  if (key === undefined) return res.status(201).json(insertSchedule(userId, payload));
+  if (!/^[A-Za-z0-9-]{8,64}$/.test(key)) {
+    throw v.badRequest('Idempotency-Key must be 8-64 characters of letters, digits and hyphens');
+  }
+  const hash = crypto.createHash('sha256')
+    .update(JSON.stringify(['schedule-create-v1', name, amount, categoryId, day, starts, count]))
+    .digest('hex');
+  const outcome = createWithKey.immediate(userId, key, payload, hash);
+  if (outcome.replayed) res.set('Idempotency-Replayed', 'true');
+  return res.status(201).json(outcome.schedule);
 });
 
 // GET /api/schedules?active=1
@@ -93,6 +129,13 @@ router.get('/', (req, res) => {
   const items = rows.map(shape).sort((a, b) => a.next_due.localeCompare(b.next_due));
   res.status(200).json(items);
 });
+
+// Written atomically with the expense, on both Pay paths. A keyed retry
+// replays the prior result without touching the original payment period.
+function recordPayment(transactionId, scheduleId, spentOn) {
+  db.prepare('INSERT INTO schedule_payments (transaction_id, schedule_id, period) VALUES (?, ?, ?)')
+    .run(transactionId, scheduleId, spentOn.slice(0, 7));
+}
 
 // PATCH /api/schedules/:id/pay
 //
@@ -157,6 +200,7 @@ router.patch('/:id/pay', (req, res) => {
         `INSERT INTO transactions (user_id, amount_cents, category_id, spent_on, note, schedule_id)
          VALUES (?, ?, ?, ?, ?, ?)`
       ).run(req.userId, amount, category, spentOn, name, id);
+      recordPayment(txInfo.lastInsertRowid, id, spentOn);
       const paidCount = count + 1;
       const finished = total !== null && paidCount >= total;
       db.prepare('UPDATE schedules SET paid_count = ?, active = ? WHERE id = ?')
@@ -200,6 +244,7 @@ router.patch('/:id/pay', (req, res) => {
       throw v.conflict('This schedule is no longer active and cannot be paid');
     }
 
+    const spentOn = today();
     const txInfo = db
       .prepare(
         `INSERT INTO transactions
@@ -210,11 +255,12 @@ router.patch('/:id/pay', (req, res) => {
         schedule.user_id,
         schedule.amount_cents,
         schedule.category_id,
-        today(),
+        spentOn,
         schedule.name,
         schedule.id
       );
 
+    recordPayment(txInfo.lastInsertRowid, id, spentOn);
     const paidCount = schedule.paid_count + 1;
     const finished = schedule.total_count !== null && paidCount >= schedule.total_count;
 

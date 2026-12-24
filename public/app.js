@@ -80,6 +80,14 @@
     // month
     thisMonth: 'This month',
     noExpenses: 'No expenses this month yet',
+    noMatches: 'No expenses match these filters.',
+    allCategories: 'All categories',
+    matchCount: count => count === 1 ? '1 match' : count + ' matches',
+    expenseCount: count => count === 1 ? '1 expense' : count + ' expenses',
+    filterNoteTooLong: 'Search notes with up to 100 characters.',
+    filterDateRange: 'Choose an end date on or after the start date.',
+    filterAmount: 'Enter an amount from €0 to €1,000,000 with up to two decimal places.',
+    filterAmountRange: 'Maximum must be at least the minimum.',
     uncategorised: 'Uncategorised',
     deleted: 'Expense deleted',
     deleteExpense: (what) => `Delete expense ${what}`,
@@ -304,6 +312,10 @@
 
   // =================================================================== STATE
 
+  function emptyMonth() {
+    return { items: [], total: 0, cursor: null, editing: null, filters: {}, period: null, selected: null, loading: false };
+  }
+
   const state = {
     token: null,
     screen: 'add',
@@ -319,7 +331,7 @@
     readGeneration: { month: 0, upcoming: 0, schedules: 0, categories: 0 },
     // Cursor continuation keeps unseen surviving rows stable across earlier
     // insertions/deletions; a changed total triggers one bounded restart.
-    month: { items: [], total: 0, cursor: null, editing: null },
+    month: emptyMonth(),
     // Incremented whenever a session starts or ends. A response that belongs
     // to an older epoch belongs to somebody who is no longer signed in here,
     // and must not be applied — or sign out whoever is (spec/ai-expense-entry.md).
@@ -524,6 +536,20 @@
     renderWriteRecovery();
     state.categories = [];
     state.categoryById = new Map();
+    state.month = emptyMonth();
+    window.WalletGoals.reset();
+    window.WalletImports.reset();
+    $('#history').replaceChildren();
+    $('#forecast').replaceChildren();
+    $('.screen__head--month').hidden = false;
+    $('#category-bars').hidden = false;
+    $('#tx-filters').reset();
+    $('#tx-filter-category').replaceChildren();
+    showFilterPanel(false);
+    $('#tx-filter-toggle').classList.remove('is-filtered');
+    $('#tx-filter-count').textContent = '';
+    $('#tx-load-more').disabled = false;
+    $('#tx-more-wrap').hidden = true;
     clearAmount();
     $('#app').hidden = true;
     $('#nav').hidden = true;
@@ -604,10 +630,12 @@
 
   function renderCategories() {
     const grid = $('#category-grid');
+    const imports = $('#wallet-imports');
     grid.textContent = '';
 
     if (state.categories.length === 0) {
       grid.append(el('p', { className: 'empty', textContent: T.noCategories }));
+      grid.append(imports);
       return;
     }
 
@@ -631,7 +659,7 @@
     });
     attrs(importButton, { 'data-testid': 'import-open' });
     importButton.addEventListener('click', openImport);
-    grid.append(importButton);
+    grid.append(imports, importButton);
   }
 
   let importBatch = null;
@@ -762,6 +790,7 @@
         try {
           const record = JSON.parse(localStorage.getItem(storageKey));
           const routeOK = record.kind === 'save' ? record.route === '/transactions' :
+            record.kind === 'schedule' ? record.route === '/schedules' :
             record.kind === 'pay' && /^\/schedules\/[1-9]\d*\/pay$/.test(record.route);
           if (record.accountSub !== sub ||
               !/^[A-Za-z0-9-]{8,64}$/.test(record.key) ||
@@ -790,6 +819,8 @@
     } catch (_) { return false; }
   }
 
+  const WRITE_LABELS = { save: 'Expense save', pay: 'Schedule payment', schedule: 'Schedule creation' };
+
   function renderWriteRecovery() {
     const box = $('#write-recovery');
     const list = $('#write-recovery-list');
@@ -800,7 +831,7 @@
     for (const record of records) {
       const item = el('div', { className: 'write-recovery__item' });
       const label = record.bad ? 'Recovery data cannot be read. Do not save or pay until you inspect and explicitly discard it.' :
-        `${record.kind === 'save' ? 'Expense save' : 'Schedule payment'}: ${record.status === 'refused' ? refusalText(record) : T.writeUncertain}`;
+        `${WRITE_LABELS[record.kind]}: ${record.status === 'refused' ? refusalText(record) : T.writeUncertain}`;
       item.append(el('p', { textContent: label }));
       const actions = el('div', { className: 'write-recovery__actions' });
       if (!record.bad && record.status !== 'refused') {
@@ -833,6 +864,12 @@
         result.category_id === record.body.category_id &&
         result.spent_on === record.body.spent_on && result.note === record.body.note;
     }
+    if (record.kind === 'schedule') {
+      return Number.isSafeInteger(result.id) && result.id > 0 &&
+        result.name === record.body.name && result.amount_cents === record.body.amount_cents &&
+        result.category_id === record.body.category_id && result.day_of_month === record.body.day_of_month &&
+        result.starts_on === record.body.starts_on && result.total_count === (record.body.total_count ?? null);
+    }
     const total = record.body.expected_total_count;
     return Number.isSafeInteger(result.transaction_id) && result.transaction_id > 0 &&
       result.paid_count === record.body.expected_paid_count + 1 &&
@@ -854,7 +891,7 @@
     await withBusy(button, async () => {
       try {
         const result = await api(record.route, {
-          method: record.kind === 'save' ? 'POST' : 'PATCH', body: record.body,
+          method: record.kind === 'pay' ? 'PATCH' : 'POST', body: record.body,
           headers: { 'Idempotency-Key': record.key },
         });
         if (epoch !== state.sessionEpoch || token !== state.token) return;
@@ -865,6 +902,14 @@
         if (record.kind === 'save') {
           toastOk(T.saved(formatMoney(record.body.amount_cents)));
           if (state.screen === 'add') clearAmount();
+        } else if (record.kind === 'schedule') {
+          toastOk(T.scheduleAdded(result.name));
+          if (state.screen === 'schedules') {
+            $('#schedule-form').reset();
+            $('#total-count-field').hidden = true;
+            $('#schedule-day-hint').textContent = '';
+            loadSchedules();
+          }
         } else {
           toastOk(T.paid(record.body.expected_name));
           if (state.screen === 'upcoming') {
@@ -874,6 +919,8 @@
               if (meta) meta.textContent = remainingText(record.body.expected_total_count,
                 result.remaining_count, record.body.expected_amount_cents);
               markRowFinished(row, record.targetId);
+              // Keep the paid-off badge visible, but drop the finished loan from the estimate now.
+              loadUpcoming({ forecastOnly: true });
             } else loadUpcoming();
           }
         }
@@ -917,7 +964,104 @@
 
   // ====================================================== 6.2 · THIS MONTH
 
-  async function loadMonth() {
+  // Keep the accepted selection separate from the form draft. Pagination and
+  // refreshes after edits must use the same criteria as the visible rows.
+  function transactionsPath(filters, cursor, selected = state.month.selected) {
+    const params = new URLSearchParams({ paging: 'cursor', limit: PAGE_SIZE, ...filters });
+    if (selected) {
+      const [year, month] = selected.split('-').map(Number);
+      if (!filters.from) params.set('from', selected + '-01');
+      if (!filters.to) params.set('to', selected + '-' + daysInMonth(year, month));
+    }
+    if (cursor) params.set('cursor', cursor);
+    return '/transactions?' + params;
+  }
+
+  function showFilterPanel(open) {
+    const form = $('#tx-filters');
+    const toggle = $('#tx-filter-toggle');
+    const filters = state.month.filters;
+    form.hidden = !open;
+    toggle.setAttribute('aria-expanded', String(open));
+    $('#tx-filter-error').hidden = true;
+    $('#tx-filter-reset').hidden = !open && Object.keys(filters).length === 0;
+    if (!open) return;
+
+    const category = $('#tx-filter-category');
+    category.replaceChildren(new Option(T.allCategories, ''), new Option('Uncategorised', 'none'));
+    for (const row of state.categories) category.add(new Option(row.name, String(row.id)));
+    category.value = filters.category_id || '';
+    $('#tx-filter-note').value = filters.q || '';
+    const month = state.month.period || todayIso().slice(0, 7);
+    const [year, number] = month.split('-').map(Number);
+    for (const key of ['from', 'to']) {
+      const field = $('#tx-filter-' + key);
+      field.min = month + '-01';
+      field.max = month + '-' + daysInMonth(year, number);
+      field.value = filters[key] || '';
+    }
+    for (const key of ['min', 'max']) {
+      const cents = filters[key + '_amount_cents'];
+      $('#tx-filter-' + key).value = cents === undefined ? '' : centsToInput(cents);
+    }
+    $('#tx-filter-note').focus();
+  }
+
+  function filterError(field, message) {
+    const error = $('#tx-filter-error');
+    error.textContent = message;
+    error.hidden = false;
+    field.focus();
+  }
+
+  function submitFilters(event) {
+    event.preventDefault();
+    const filters = {};
+    const note = $('#tx-filter-note');
+    const term = note.value.trim();
+    if (Array.from(term).length > 100) return filterError(note, T.filterNoteTooLong);
+    if (term) filters.q = term;
+    const category = $('#tx-filter-category').value;
+    if (category) filters.category_id = category;
+    for (const key of ['from', 'to']) {
+      const date = $('#tx-filter-' + key).value;
+      if (date) filters[key] = date;
+    }
+    if (filters.from && filters.to && filters.from > filters.to) {
+      return filterError($('#tx-filter-to'), T.filterDateRange);
+    }
+    for (const key of ['min', 'max']) {
+      const field = $('#tx-filter-' + key);
+      if (!field.value.trim()) continue;
+      const cents = parseAmountToCents(field.value);
+      if (cents === null || cents > MAX_AMOUNT_CENTS) return filterError(field, T.filterAmount);
+      filters[key + '_amount_cents'] = cents;
+    }
+    if (filters.min_amount_cents > filters.max_amount_cents) {
+      return filterError($('#tx-filter-max'), T.filterAmountRange);
+    }
+    applyFilters(filters);
+  }
+
+  async function applyFilters(filters) {
+    $('#tx-filter-error').hidden = true;
+    if (await loadMonth(filters)) {
+      showFilterPanel(false);
+      $('#tx-filter-toggle').focus();
+    }
+  }
+
+  function renderFilterCount() {
+    const { filters, total } = state.month;
+    const active = Object.keys(filters).length > 0;
+    $('#tx-filter-toggle').classList.toggle('is-filtered', active);
+    $('#tx-filter-reset').hidden = !active && $('#tx-filters').hidden;
+    $('#tx-filter-count').textContent = active ? T.matchCount(total) : T.expenseCount(total);
+  }
+
+  async function loadMonth(filters = state.month.filters, selected = state.month.selected) {
+    const summaryPath = '/summary?history=1' + (selected ? '&month=' + encodeURIComponent(selected) : '');
+    state.month.loading = true;
     const bars = $('#category-bars');
     const list = $('#tx-list');
     const generation = ++state.readGeneration.month;
@@ -928,31 +1072,71 @@
 
     let summary, transactions;
     try {
-      [summary, transactions] = await Promise.all([
-        api('/summary'),
-        api(`/transactions?paging=cursor&limit=${PAGE_SIZE}`),
-      ]);
+      if (filters.from || filters.to) {
+        // The server owns the calendar month. A tab left open across midnight
+        // must never pair last month's dates with the new month's overview.
+        summary = await api(summaryPath);
+        if (!current()) return;
+        const period = (filters.from || filters.to).slice(0, 7);
+        if (period !== summary.month) {
+          filters = { ...filters };
+          delete filters.from;
+          delete filters.to;
+        }
+        transactions = await api(transactionsPath(filters, null, selected));
+      } else {
+        [summary, transactions] = await Promise.all([
+          api(summaryPath),
+          api(transactionsPath(filters, null, selected)),
+        ]);
+      }
     } catch (err) {
       if (current()) toastErr(messageFor(err), err);
       return;
+    } finally {
+      if (current()) state.month.loading = false;
     }
     if (!current()) return;
 
+    state.month.period = summary.month;
+    const past = Boolean(summary.current_month && summary.current_month !== summary.month);
+    state.month.selected = past ? summary.month : null;
+    $('.screen__head--month').hidden = past;
+    bars.hidden = past;
+    state.month.filters = filters;
     state.incomeCents = summary.income_cents;
     state.limitCents = summary.limit_cents;
     state.month.items = transactions.items;
     state.month.total = transactions.total;
     state.month.cursor = transactions.next_cursor;
 
-    renderOverview(summary);
-    renderCategoryBars(bars, summary);
+    if (!past) {
+      renderOverview(summary);
+      renderCategoryBars(bars, summary);
+    } else {
+      bars.replaceChildren();
+    }
+    window.WalletHistory.render(summary, {
+      formatMoney,
+      onMonth: async month => {
+        if (state.busy) return;
+        closeIncomeForm();
+        closeLimitForm();
+        showFilterPanel(false);
+        await loadMonth({}, month);
+      },
+      onCategory: id => applyFilters({ category_id: id === null ? 'none' : String(id) }),
+    });
+    window.WalletGoals.refresh();
     renderTransactions(list, state.month.items);
+    renderFilterCount();
     renderLoadMore();
+    return true;
   }
 
   /** Append a stable keyset page, or restart once when the live total changed. */
   async function loadMoreTransactions() {
-    if (state.busy || !state.month.cursor) return;
+    if (state.busy || state.month.loading || !state.month.cursor) return;
     const generation = state.readGeneration.month;
     const epoch = state.sessionEpoch;
     const token = state.token;
@@ -960,9 +1144,7 @@
       state.sessionEpoch === epoch && state.token === token && state.screen === 'month';
     await withBusy($('#tx-load-more'), async () => {
       try {
-        const next = await api(
-          `/transactions?paging=cursor&limit=${PAGE_SIZE}&cursor=${encodeURIComponent(state.month.cursor)}`
-        );
+        const next = await api(transactionsPath(state.month.filters, state.month.cursor));
         if (!current()) return;
         if (next.total !== state.month.total) {
           // A second tab changed the set. Never append a stale page or report
@@ -1180,7 +1362,8 @@
     container.textContent = '';
 
     if (items.length === 0) {
-      container.append(el('p', { className: 'empty', textContent: T.noExpenses }));
+      const empty = Object.keys(state.month.filters).length ? T.noMatches : T.noExpenses;
+      container.append(el('p', { className: 'empty', textContent: empty }));
       return;
     }
 
@@ -1458,8 +1641,8 @@
     await withBusy($('[data-testid="limit-save"]'), async () => {
       try {
         await api('/settings', {
-          method: 'PUT',
-          body: { monthly_income_cents: state.incomeCents, monthly_limit_cents: cents },
+          method: 'PATCH',
+          body: { monthly_limit_cents: cents },
         });
         toastOk(cents === null ? T.limitCleared : T.limitSaved);
         closeLimitForm();
@@ -1516,7 +1699,7 @@
   }
 
   // ======================================================== 6.3 · UPCOMING
-  async function loadUpcoming() {
+  async function loadUpcoming({ forecastOnly = false } = {}) {
     const container = $('#upcoming-list');
     const generation = ++state.readGeneration.upcoming;
     const epoch = state.sessionEpoch;
@@ -1525,7 +1708,16 @@
       state.sessionEpoch === epoch && state.token === token && state.screen === 'upcoming';
     let schedules;
     try {
-      schedules = await api('/schedules?active=1');
+      // A forecast error must not prevent paying a schedule.
+      const [active, overview] = await Promise.all([
+        forecastOnly ? null : api('/schedules?active=1'),
+        api('/summary?forecast=1').catch(() => null),
+      ]);
+      if (!current()) return;
+      schedules = active;
+      if (overview?.forecast) window.WalletHistory.forecast(overview, formatMoney);
+      else $('#forecast').textContent = 'Estimate unavailable. Reopen Upcoming to retry.';
+      if (forecastOnly) return;
     } catch (err) {
       if (current()) toastErr(messageFor(err), err);
       return;
@@ -1839,18 +2031,8 @@
     };
     if (isLoan) body.total_count = totalCount;
 
-    await withBusy(form.querySelector('[data-testid="schedule-save-btn"]'), async () => {
-      try {
-        const created = await api('/schedules', { method: 'POST', body });
-        toastOk(T.scheduleAdded(created.name));
-        form.reset();
-        $('#total-count-field').hidden = true;
-        $('#schedule-day-hint').textContent = '';
-        await loadSchedules();
-      } catch (err) {
-        toastErr(messageFor(err), err);
-      }
-    });
+    const record = prepareWrite('schedule', '/schedules', body);
+    if (record) await sendWrite(record, form.querySelector('[data-testid="schedule-save-btn"]'));
   }
 
   // ============================================================== NAVIGATION
@@ -1866,8 +2048,8 @@
   // the same schedule, and a testid that appears twice in the document is not
   // a usable selector — so only the visible screen's rows exist at all.
   const CLEAR_ON_LEAVE = {
-    month: ['#tx-list', '#category-bars'],
-    upcoming: ['#upcoming-list'],
+    month: ['#tx-list', '#category-bars', '#history'],
+    upcoming: ['#upcoming-list', '#forecast'],
     schedules: ['#schedules-list'],
   };
 
@@ -1878,6 +2060,7 @@
     // Otherwise the form is still open when Month is opened again, showing an
     // edit nobody started.
     if (state.screen === 'month' && name !== 'month') {
+      showFilterPanel(false);
       closeIncomeForm();
       // The editor is a sibling of the nav now, not a child of the month
       // screen, so hiding the screen no longer hides it.
@@ -1975,7 +2158,55 @@
     refreshMonth: () => { if (state.screen === 'month') loadMonth(); },
   };
 
+  function bindBackup() {
+    const downloadButton = $('#backup-download');
+    const picker = $('#backup-file');
+    downloadButton.addEventListener('click', () => withBusy(downloadButton, async () => {
+      const session = state.sessionEpoch;
+      try {
+        const data = await api('/backup');
+        if (session !== state.sessionEpoch) return;
+        const url = URL.createObjectURL(new Blob([JSON.stringify(data)], {type: 'application/json'}));
+        const link = el('a', {href: url, download: 'wallet-portable-v1.json'});
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 30000);
+      } catch (error) {
+        if (session === state.sessionEpoch) toastErr(messageFor(error), error);
+      }
+    }, 'Preparing backup…'));
+    picker.addEventListener('change', async () => {
+      const file = picker.files[0];
+      picker.value = '';
+      if (!file || state.busy) return;
+      if (file.size > 90 * 1024) return toastErr('Backup exceeds the portable size limit');
+      const session = state.sessionEpoch;
+      await withBusy(picker, async () => {
+        try {
+          const data = JSON.parse(await file.text());
+          if (session !== state.sessionEpoch) return;
+          const result = await api('/backup', {method: 'POST', body: data});
+          if (session !== state.sessionEpoch) return;
+          await reloadCategories();
+          showFilterPanel(false);
+          await loadMonth({});
+          if (session === state.sessionEpoch) toastOk(result.already_restored ? 'Already restored' : 'Backup restored');
+        } catch (error) {
+          if (session === state.sessionEpoch) toastErr(error instanceof SyntaxError ? 'Invalid backup file' : error.message, error);
+        }
+      }, 'Restoring…');
+    });
+  }
+
   function bindEvents() {
+    bindBackup();
+    window.WalletGoals.init({ api, formatMoney, toastOk, toastErr });
+    window.WalletImports.init({
+      api, formatMoney, toastOk, toastErr,
+      getCategories: () => state.categories,
+      onSaved: () => { if (state.screen === 'month') loadMonth(); },
+    });
     window.addEventListener('storage', event => {
       if (event.key && event.key.startsWith(WRITE_PREFIX)) renderWriteRecovery();
     });
@@ -2063,6 +2294,16 @@
       }
     });
 
+    $('#tx-filter-toggle').addEventListener('click', () => showFilterPanel($('#tx-filters').hidden));
+    $('#tx-filters').addEventListener('submit', submitFilters);
+    $('#tx-filters').addEventListener('keydown', event => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        showFilterPanel(false);
+        $('#tx-filter-toggle').focus();
+      }
+    });
+    $('#tx-filter-reset').addEventListener('click', () => applyFilters({}));
     $('#tx-load-more').addEventListener('click', loadMoreTransactions);
     $('#tx-edit-cancel').addEventListener('click', dismissTransactionEditor);
     $('#tx-edit-form').addEventListener('submit', submitTransactionEdit);

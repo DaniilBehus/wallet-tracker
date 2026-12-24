@@ -16,7 +16,7 @@
       "REG": 3,
       "CONTRACT": 11
     },
-    "sourceFiles": 139,
+    "sourceFiles": 143,
     "configFiles": 6,
     "sourceFilesByRole": {
       "separate_a11y": 2,
@@ -24,32 +24,32 @@
       "runner": 8,
       "separate_ai": 26,
       "main_contract": 1,
-      "support_control": 15,
+      "support_control": 16,
       "main_db": 1,
       "main_browser": 12,
-      "provisional_import": 3,
+      "provisional_import": 5,
       "main_load": 3,
       "main_python": 4,
       "main_selenium": 4,
-      "tooling": 13
+      "tooling": 14
     },
     "literalDeclarationsByRole": {
       "separate_a11y": 6,
       "helper": 0,
       "runner": 0,
       "separate_ai": 249,
-      "main_contract": 18,
-      "support_control": 135,
+      "main_contract": 24,
+      "support_control": 138,
       "main_db": 6,
-      "main_browser": 113,
-      "provisional_import": 14,
+      "main_browser": 119,
+      "provisional_import": 19,
       "main_load": 0,
       "main_python": 17,
       "main_selenium": 8,
       "tooling": 0
     },
     "parameters": 20,
-    "browserSupportControls": 22
+    "browserSupportControls": 28
   },
   "mainCaseLinks": {
     "TC-API-001": [
@@ -4067,7 +4067,7 @@
       "path": "qa/contract/contract.test.js",
       "role": "main_contract",
       "roleNote": "Node contract: qa/contract/contract.test.js",
-      "sha256": "12a23d1c890639d12408531ed50abdf14e549950e4e293dce44c36df4ee0ecb6",
+      "sha256": "9ada7d1c13fecf99fef4d48ed93ffbdb784d3772ba364c83edf6711e862ce8cf",
       "declarations": [
         "TC-CONTRACT-001: strict Ajv annotation, formats and non-mutating options",
         "TC-CONTRACT-002: source scanner and inventory negative controls",
@@ -4075,6 +4075,10 @@
         "TC-CONTRACT-004: categories, trim/coercion, null/zero/bounds and ownership",
         "TC-CONTRACT-005: settings and overall/category summary state boundaries",
         "TC-CONTRACT-006: expenses, filters, strict PATCH, keyed replay and empty204",
+        "support_control: six calendar months reconcile with category detail across leap day and New Year",
+        "support_control: month-end estimate counts Pay once and flags missing evidence",
+        "support_control: short February separates missed schedules from negative projected balance",
+        "support_control: literal note and amount search shares filters across transaction pages",
         "PAGING-CONTROL: legacy offset drift after insertion and deletion",
         "PAGING-CONTROL: cursor survives earlier mutations and rejects invalid contexts",
         "TC-CONTRACT-007: schedules, subscriptions, loans, pay, reopen and ownership",
@@ -4086,6 +4090,8 @@
         "TC-CONTRACT-IMPORT: real offline preview, confirm, replay and conflict",
         "VALIDATION-CONTROL: safe pagination and owned IDs reject unsafe magnitudes",
         "VALIDATION-CONTROL: nullable text coercion rejects only non-convertible JSON",
+        "support_control: portable backup is scoped, atomic, and repeatable",
+        "support_control: savings archive round trip with signed entries",
         "TC-CONTRACT-011: complete observed matrix, unexercised statuses and log privacy"
       ],
       "links": [
@@ -4149,6 +4155,12 @@
       "sourceOnly": [],
       "otherScenarios": [
         {
+          "scenario": "support_control: literal note and amount search shares filters across transaction pages",
+          "classification": "support_control",
+          "sourceMarker": "support_control: literal note and amount search shares filters across transaction pages",
+          "reason": "Literal note, amount filters and cursor context."
+        },
+        {
           "scenario": "PAGING-CONTROL: legacy offset drift after insertion and deletion",
           "classification": "support_control",
           "sourceMarker": "PAGING-CONTROL: legacy offset drift after insertion and deletion"
@@ -4182,6 +4194,36 @@
           "scenario": "VALIDATION-CONTROL: nullable text coercion rejects only non-convertible JSON",
           "classification": "support_control",
           "sourceMarker": "VALIDATION-CONTROL: nullable text coercion rejects only non-convertible JSON"
+        },
+        {
+          "scenario": "support_control: portable backup is scoped, atomic, and repeatable",
+          "classification": "support_control",
+          "sourceMarker": "support_control: portable backup is scoped, atomic, and repeatable",
+          "reason": "Checks both portable backup routes with isolated accounts, replay and atomic refusal."
+        },
+        {
+          "scenario": "support_control: six calendar months reconcile with category detail across leap day and New Year",
+          "classification": "support_control",
+          "sourceMarker": "support_control: six calendar months reconcile with category detail across leap day and New Year",
+          "reason": "Integrated Wallet regression for six calendar months reconcile with category detail across leap day and New Year."
+        },
+        {
+          "scenario": "support_control: month-end estimate counts Pay once and flags missing evidence",
+          "classification": "support_control",
+          "sourceMarker": "support_control: month-end estimate counts Pay once and flags missing evidence",
+          "reason": "Integrated Wallet regression for month-end estimate counts Pay once and flags missing evidence."
+        },
+        {
+          "scenario": "support_control: short February separates missed schedules from negative projected balance",
+          "classification": "support_control",
+          "sourceMarker": "support_control: short February separates missed schedules from negative projected balance",
+          "reason": "Integrated Wallet regression for short February separates missed schedules from negative projected balance."
+        },
+        {
+          "scenario": "support_control: savings archive round trip with signed entries",
+          "classification": "support_control",
+          "sourceMarker": "support_control: savings archive round trip with signed entries",
+          "reason": "Integrated Wallet regression for savings archive round trip with signed entries."
         }
       ],
       "register": null
@@ -4245,6 +4287,22 @@
       "roleNote": "Shared fixture/page/support helper; not a case: qa/db/boot.js",
       "sha256": "7c45244721c5f9103644f7631508084843b3972a809ee7cc3d256cb3e1b84a49",
       "declarations": [],
+      "links": [],
+      "parameters": [],
+      "sourceOnly": [],
+      "otherScenarios": [],
+      "register": null
+    },
+    {
+      "path": "qa/db/goals.test.js",
+      "role": "support_control",
+      "roleNote": "Savings, archive and schema controls: qa/db/goals.test.js",
+      "sha256": "869018f615ad0cd079be2c273e22787d46317afd43bb3e6fec0b3fefffc8bba0",
+      "declarations": [
+        "support_control: savings schema preserves old expenses over repeated boots",
+        "support_control: savings retries and corrections preserve spending and isolation",
+        "support_control: savings restore is atomic and preserves IDs and archived history"
+      ],
       "links": [],
       "parameters": [],
       "sourceOnly": [],
@@ -4364,7 +4422,7 @@
       "path": "qa/e2e-runner/run.js",
       "role": "runner",
       "roleNote": "Execution orchestrator; not a case: qa/e2e-runner/run.js",
-      "sha256": "2d6c83f8e16547676e6edf492043917707a059291c5a20d825cef3214a157bba",
+      "sha256": "6dd644280f87ef8e0cefc2690af114bc27b7ad1cdfafe934ed6a624f6fa49c61",
       "declarations": [],
       "links": [],
       "parameters": [],
@@ -5007,7 +5065,7 @@
       "path": "qa/e2e/month.spec.js",
       "role": "main_browser",
       "roleNote": "Browser Playwright: qa/e2e/month.spec.js",
-      "sha256": "bc3dbd81fe1010868564ab62bb3ef24fbcd6f330a5cbfbdb8b5dd62d07f99cbc",
+      "sha256": "587d07aa53f537d81dae632e2bc35148f028f4da190106dfecb8c605dd7fa69e",
       "declarations": [
         "support_control: an older JSON body cannot replace a newer Month state",
         "support_control: old 401 after new sign-in cannot sign out or overwrite the new account",
@@ -5031,7 +5089,11 @@
         "over the limit: white bold text on solid red, at 4.5:1",
         "the light palette clears both thresholds too",
         "the limit figure is never framed, and the figures above do not move",
-        "the box fits at 320, 375 and 393 px with the largest amounts"
+        "the box fits at 320, 375 and 393 px with the largest amounts",
+        "support_control: offline expense survives restart and can be restored from its backup",
+        "support_control: interrupted offline cache update preserves the installed build",
+        "support_control: a large offline profile can grow and restore beyond the portable limit",
+        "support_control: local receipt review reads a printed total and only saves on confirmation"
       ],
       "links": [
         {
@@ -5129,6 +5191,12 @@
       "sourceOnly": [],
       "otherScenarios": [
         {
+          "scenario": "support_control: a large offline profile can grow and restore beyond the portable limit",
+          "classification": "support_control",
+          "sourceMarker": "support_control: a large offline profile can grow and restore beyond the portable limit",
+          "reason": "An offline archive larger than the server transfer limit remains fully restorable."
+        },
+        {
           "scenario": "support_control: an older JSON body cannot replace a newer Month state",
           "classification": "support_control",
           "sourceMarker": "support_control: an older JSON body cannot replace a newer Month state",
@@ -5157,6 +5225,24 @@
           "classification": "support_control",
           "sourceMarker": "support_control: older Month response cannot replace a newer same-screen load",
           "reason": "Controlled pre-repair stale summary regression with an old-callback barrier."
+        },
+        {
+          "scenario": "support_control: offline expense survives restart and can be restored from its backup",
+          "classification": "support_control",
+          "sourceMarker": "support_control: offline expense survives restart and can be restored from its backup",
+          "reason": "Checks real server shutdown, persistence and a round trip through server and fresh browser storage."
+        },
+        {
+          "scenario": "support_control: interrupted offline cache update preserves the installed build",
+          "classification": "support_control",
+          "sourceMarker": "support_control: interrupted offline cache update preserves the installed build",
+          "reason": "Interrupts a real service worker install with a failed asset and confirms the previous offline shell still loads."
+        },
+        {
+          "scenario": "support_control: local receipt review reads a printed total and only saves on confirmation",
+          "classification": "support_control",
+          "sourceMarker": "support_control: local receipt review reads a printed total and only saves on confirmation",
+          "reason": "Integrated Wallet regression for local receipt review reads a printed total and only saves on confirmation."
         }
       ],
       "register": null
@@ -5213,7 +5299,7 @@
       "path": "qa/e2e/pages/month.page.js",
       "role": "helper",
       "roleNote": "Shared fixture/page/support helper; not a case: qa/e2e/pages/month.page.js",
-      "sha256": "9a25bccf72fefcfae0689100408e3eafcd96c2cb4e7e7c9da592a10b88bf53e6",
+      "sha256": "0a44742e749d5786f973cdca5ed748fba88d55424219316083ecb8b9604066c4",
       "declarations": [],
       "links": [],
       "parameters": [],
@@ -5249,12 +5335,13 @@
       "path": "qa/e2e/pagination.spec.js",
       "role": "main_browser",
       "roleNote": "Browser Playwright: qa/e2e/pagination.spec.js",
-      "sha256": "9280c1684d4a3d4f2c970dcb9c555c01abe07b66ef5cb9a260f2c5edf1ebd361",
+      "sha256": "77be62e4ca560447888a2ac8152bc9af2e83f84895465264bf39618c95a890c6",
       "declarations": [
         "a month that fits on one page shows no paging controls",
         "one row past the page size brings the control out",
         "201 expenses — the old cap — all reachable, and the total agrees",
-        "the count stays honest after a row is deleted"
+        "the count stays honest after a row is deleted",
+        "support_control: Month search filters every page and preserves the full monthly total"
       ],
       "links": [
         {
@@ -5280,7 +5367,14 @@
       ],
       "parameters": [],
       "sourceOnly": [],
-      "otherScenarios": [],
+      "otherScenarios": [
+        {
+          "scenario": "support_control: Month search filters every page and preserves the full monthly total",
+          "classification": "support_control",
+          "sourceMarker": "support_control: Month search filters every page and preserves the full monthly total",
+          "reason": "Search remains active while paging and does not change the monthly summary."
+        }
+      ],
       "register": null
     },
     {
@@ -5319,7 +5413,7 @@
       "path": "qa/e2e/schedules.spec.js",
       "role": "main_browser",
       "roleNote": "Browser Playwright: qa/e2e/schedules.spec.js",
-      "sha256": "958a673c228c35295b183b616f41a0b23c7c0e7c39158eb52b0562a268148fc3",
+      "sha256": "21732d54b15cdac53aa54959c85653eab8ac3f428c2b090de67b4aca5cf1249f",
       "declarations": [
         "support_control: an owned schedule exposes an Edit control",
         "support_control: prefilled edit PATCH persists exact fields on the same schedule without POST",
@@ -5331,6 +5425,7 @@
         "support_control: a late committed PATCH cannot toast or reopen an editor after navigation",
         "support_control: old edit reply cannot affect a newly signed-in account",
         "a subscription is created and listed",
+        "support_control: retry after a lost schedule creation response keeps one schedule",
         "the loan checkbox is the only branch in the form",
         "a loan shows its countdown from the moment it is created",
         "the 31st is accepted and explains itself",
@@ -5437,6 +5532,12 @@
           "classification": "support_control",
           "sourceMarker": "support_control: old edit reply cannot affect a newly signed-in account",
           "reason": "Session ownership after a fresh sign-in."
+        },
+        {
+          "scenario": "support_control: retry after a lost schedule creation response keeps one schedule",
+          "classification": "support_control",
+          "sourceMarker": "support_control: retry after a lost schedule creation response keeps one schedule",
+          "reason": "Checks durable schedule creation replay after the first HTTP response was lost."
         }
       ],
       "register": null
@@ -5541,7 +5642,7 @@
       "path": "qa/e2e/upcoming.spec.js",
       "role": "main_browser",
       "roleNote": "Browser Playwright: qa/e2e/upcoming.spec.js",
-      "sha256": "5b9e6021d9d61afa8a32813767158a4abc6c7766c297227dc8d60f360c0936b5",
+      "sha256": "aea9f147e3efa8bfbdb5a19c1492f17f6d1a74b887827f83efdea77499d3ddaf",
       "declarations": [
         "a loan counts down to zero and closes itself",
         "a subscription has no countdown and never finishes",
@@ -5843,6 +5944,59 @@
         {
           "id": "SRC-IMPORT-D991DDFA9E8C",
           "scenario": "external host and unsafe target forms are rejected before HTTP"
+        }
+      ],
+      "otherScenarios": [],
+      "register": "qa/docs/analysis-synthetic-import.md"
+    },
+    {
+      "path": "qa/import/receipt.test.js",
+      "role": "provisional_import",
+      "roleNote": "Local expense import controls with synthetic data: qa/import/receipt.test.js",
+      "sha256": "de7b25bffc88d0ba53afec051a25580d6e080bd87de0c725b0b065a07ecf562e",
+      "declarations": [
+        "receipt fields separate the total from VAT, discounts and change",
+        "ambiguous and non-euro totals need manual entry"
+      ],
+      "links": [],
+      "parameters": [],
+      "sourceOnly": [
+        {
+          "id": "SRC-IMPORT-CB17FC878324",
+          "scenario": "receipt fields separate the total from VAT, discounts and change"
+        },
+        {
+          "id": "SRC-IMPORT-36747779C694",
+          "scenario": "ambiguous and non-euro totals need manual entry"
+        }
+      ],
+      "otherScenarios": [],
+      "register": "qa/docs/analysis-synthetic-import.md"
+    },
+    {
+      "path": "qa/import/statement.test.js",
+      "role": "provisional_import",
+      "roleNote": "Local expense import controls with synthetic data: qa/import/statement.test.js",
+      "sha256": "4694a0351cb5ad5ec18e405d99c236dd64e6c04a4349675494b6bde4f6534e99",
+      "declarations": [
+        "CSV maps explicit dates, quotes and cents and explains skipped lines",
+        "overlapping CSV imports replay after restart and changed IDs roll back the batch",
+        "same-day matches need a decision; receipts and distinct statement IDs can coexist"
+      ],
+      "links": [],
+      "parameters": [],
+      "sourceOnly": [
+        {
+          "id": "SRC-IMPORT-5E0B81079794",
+          "scenario": "CSV maps explicit dates, quotes and cents and explains skipped lines"
+        },
+        {
+          "id": "SRC-IMPORT-535B06A64D88",
+          "scenario": "overlapping CSV imports replay after restart and changed IDs roll back the batch"
+        },
+        {
+          "id": "SRC-IMPORT-463CEC01D920",
+          "scenario": "same-day matches need a decision; receipts and distinct statement IDs can coexist"
         }
       ],
       "otherScenarios": [],
@@ -6552,6 +6706,18 @@
       "register": null
     },
     {
+      "path": "scripts/backup-database.js",
+      "role": "tooling",
+      "roleNote": "Operator tool for verified SQLite snapshots",
+      "sha256": "e1f686954b161b273174d8ee44be85f93a5f448043d502815887cf5608599c6b",
+      "declarations": [],
+      "links": [],
+      "parameters": [],
+      "sourceOnly": [],
+      "otherScenarios": [],
+      "register": null
+    },
+    {
       "path": "scripts/check-openapi.js",
       "role": "tooling",
       "roleNote": "Static checker or development tool; not a case: scripts/check-openapi.js",
@@ -6579,7 +6745,7 @@
       "path": "scripts/coverage-gates.js",
       "role": "tooling",
       "roleNote": "Static checker or development tool; not a case: scripts/coverage-gates.js",
-      "sha256": "a926ed4b42024076e5bc08aa6e1b4501ae7cbc7e11e5958acb70d8abff743f18",
+      "sha256": "07b35f872414760ff424ab965555ad2debb35f3f65ca0b18f5789bfc5a9d76ca",
       "declarations": [],
       "links": [],
       "parameters": [],
@@ -6591,7 +6757,7 @@
       "path": "scripts/lib/openapi.js",
       "role": "tooling",
       "roleNote": "Static checker or development tool; not a case: scripts/lib/openapi.js",
-      "sha256": "a765b0f3882645705bced6f7fb83e16e39711e6f84f2efbd78391fd6219412f8",
+      "sha256": "ad16b6412b42ce8b9c9a1809210584ccbac71eddfeccb213d7ca96bd2a6a1e2d",
       "declarations": [],
       "links": [],
       "parameters": [],
@@ -6675,7 +6841,7 @@
       "path": "scripts/test-source-inventory.js",
       "role": "tooling",
       "roleNote": "Static checker or development tool; not a case: scripts/test-source-inventory.js",
-      "sha256": "dc1d79a88516c90f871a59a0ce92e035a016b3626fb85cd888ab117a571d9404",
+      "sha256": "28125254e88b7d8628d7792c0e2af9243945a185d52ed1555b222ea6017f7ccc",
       "declarations": [],
       "links": [],
       "parameters": [],
@@ -6699,7 +6865,7 @@
       "path": "scripts/verification-plan.js",
       "role": "tooling",
       "roleNote": "Static checker or development tool; not a case: scripts/verification-plan.js",
-      "sha256": "c648efa6ffd9404f60283c57c9206804fddb4d7dab16bee8fea29e470a93bd71",
+      "sha256": "3cd272d5b3c20c6cdb949b286e4dda03b26911688c6f21c1a35f345703009ad3",
       "declarations": [],
       "links": [],
       "parameters": [],
@@ -6711,7 +6877,7 @@
       "path": "scripts/verify-ci.js",
       "role": "runner",
       "roleNote": "Execution orchestrator; not a case: scripts/verify-ci.js",
-      "sha256": "ce6c837971f9c28764a216763dba5478fee17d48d9f3d828fdfa19c2e1d25c12",
+      "sha256": "fb3002060de94d2d4623c6567d1b9d227bcd4aabf5f9c1cbb50c10d6ab96fae2",
       "declarations": [],
       "links": [],
       "parameters": [],
@@ -6723,11 +6889,11 @@
   "configs": [
     {
       "path": "package-lock.json",
-      "sha256": "638ae8a66dbe7260ede39f0b00c6d81fa90b52ff61f1237d8e966b18ef9e9991"
+      "sha256": "a56701131559f9fa02a54e218e7a5b67c7220c8eaf01f8c90ca7dfe138082dcf"
     },
     {
       "path": "package.json",
-      "sha256": "c04c462574e2b6710545cb56242127fe91a271bc436a9e9db1758087c05a9641"
+      "sha256": "6c959359c3607afeeadc00115e628ea46fa84c9b52b0de18520614a23e0702ef"
     },
     {
       "path": "playwright.a11y.config.js",
@@ -6739,7 +6905,7 @@
     },
     {
       "path": "playwright.config.js",
-      "sha256": "6544f3e35d02404934d7ab5f069be5b124d375c129b973f7ca7c3a7559e9896d"
+      "sha256": "e8811c5cb4b6ce546ce5cc49b4c44ec3848dcd059616ea50dc15662d4bbe9ad8"
     },
     {
       "path": "pytest.ini",
@@ -6759,7 +6925,7 @@
     },
     "manifest": {
       "path": "qa/traceability/test-source-manifest.json",
-      "sha256": "ad1950beb91b4e736945a7bc7d1bc49e7eb666a2088fd637508419fd9e8256ca"
+      "sha256": "165cd41c28d105fb996b3ddcd659006a68c457a2f3e2f9c20805ec88c410d4eb"
     },
     "apiInventory": {
       "path": "qa/docs/postman-api-inventory.json",

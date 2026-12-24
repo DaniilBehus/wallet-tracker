@@ -125,3 +125,32 @@ test.describe('Paging the month list', () => {
     await expect(month.total).toHaveText(eurPattern(5000));
   });
 });
+
+test('support_control: Month search filters every page and preserves the full monthly total', async ({ signedIn, api }) => {
+  const month = new MonthPage(signedIn);
+  const [groceries, transport] = await api.categories();
+  await api.addExpenses(51, { amount_cents: 100, category_id: groceries.id });
+  await api.addExpense({ amount_cents: 100, category_id: transport.id, note: 'bulk transport' });
+  await api.addExpense({ amount_cents: 250, category_id: groceries.id, note: 'bulk extra' });
+  await api.addExpense({ amount_cents: 100, category_id: groceries.id, note: 'other' });
+  await month.goToMonth();
+  await month.filterToggle.click();
+  await month.filterNote.fill('BULK');
+  await month.filterCategory.selectOption(String(groceries.id));
+  await month.filterMin.fill('1');
+  await month.filterMax.fill('1.00');
+  await month.filterApply.click();
+  await expect(month.filterCount).toHaveText('51 matches');
+  await expect(month.rows).toHaveCount(50);
+  await month.loadMore.click();
+  await expect(month.rows).toHaveCount(51);
+  await expect(month.total).toHaveText(eurPattern(5550));
+  await month.filterToggle.click();
+  await month.filterNote.fill('absent');
+  await month.filterApply.click();
+  await expect(signedIn.getByText('No expenses match these filters.')).toBeVisible();
+  await expect(month.rows).toHaveCount(0);
+  await month.filterReset.click();
+  await expect(month.count).toHaveText('Showing 50 of 54');
+  await expect(month.total).toHaveText(eurPattern(5550));
+});

@@ -105,6 +105,16 @@ function inventoryC6() {
   if (!routes.length) return { error: 'server and mounted routers expose no routes' };
   const covered = new Set(requests.map(r =>
     (r.request.method || 'GET').toUpperCase() + ' ' + normalisePath(r.request.url.path || [])));
+  // Literal success requests in the HTTP contract tests also declare coverage.
+  // Ignore variable URLs, arbitrary expressions and negative-only requests.
+  if (has('qa/contract/contract.test.js')) {
+    const source = fs.readFileSync(at('qa/contract/contract.test.js'), 'utf8');
+    const calls = /await call\(off, '(GET|POST|PUT|PATCH|DELETE)', (?:'(\/api\/[a-z\d/-]+)'|\x60(\/api\/[a-z\d/-]+\$\{id\}[a-z\d/-]*)\x60), 2\d\d[,)]/g;
+    for (const match of source.matchAll(calls)) {
+      const requestPath = match[2] || match[3].replace(/\$\{id\}/, ':id');
+      covered.add(match[1] + ' ' + normalisePath(requestPath.slice(1).split('/')));
+    }
+  }
   return { items: new Set(routes.map(route => route.method + ' ' + route.path)),
     covered: new Set(routes.filter(route => covered.has(route.method + ' ' +
       normalisePath(route.path.replace(/^\//, '').split('/'))))

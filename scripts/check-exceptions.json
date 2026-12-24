@@ -10,7 +10,12 @@
     "An exception records a current static gap and a specific limitation; it",
     "does not prove that a runtime behavior is impossible to test."
   ],
-  "C6": [],
+  "C6": [
+    {
+      "item": "PATCH /api/settings",
+      "reason": "The static request inventory cannot resolve the variable path in the contract test. TC-CONTRACT-005 exercises it on the real server, and TC-E2E-067 checks the form against a stale income value."
+    }
+  ],
   "C7": [],
   "C8": [
     {

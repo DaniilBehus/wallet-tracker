@@ -43,7 +43,12 @@ function readIncome(userId) {
 function writeSettings(userId, { incomeCents, limitCents }) {
   // One statement rather than read-then-branch: the row either does not exist
   // or is being replaced, and both of those are the same write.
-  if (limitCents === undefined) {
+  if (incomeCents === undefined) {
+    db.prepare(
+      `INSERT INTO settings (user_id, monthly_limit_cents) VALUES (?, ?)
+       ON CONFLICT (user_id) DO UPDATE SET monthly_limit_cents = excluded.monthly_limit_cents`
+    ).run(userId, limitCents);
+  } else if (limitCents === undefined) {
     db.prepare(
       `INSERT INTO settings (user_id, monthly_income_cents) VALUES (?, ?)
        ON CONFLICT (user_id) DO UPDATE SET monthly_income_cents = excluded.monthly_income_cents`

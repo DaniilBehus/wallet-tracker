@@ -184,6 +184,14 @@ test('TC-CONTRACT-005: settings and overall/category summary state boundaries', 
   await call(off, 'PUT', route, 400, auth({ body: {} }));
   await call(off, 'PUT', route, 400, auth({ body: { monthly_income_cents: -1 } }));
   await call(off, 'PUT', route, 400, auth({ body: { monthly_income_cents: 0, monthly_limit_cents: 100000001 } }));
+  const previous = await call(off, 'GET', route, 200, auth());
+  const newerIncome = previous.body.monthly_income_cents - 200;
+  await call(off, 'PUT', route, 200, auth({ body: { monthly_income_cents: newerIncome } }));
+  for (const limit of [0, null]) {
+    const changed = await call(off, 'PATCH', route, 200, auth({ body: { monthly_limit_cents: limit } }));
+    assert.deepEqual(changed.body, { monthly_income_cents: newerIncome, monthly_limit_cents: limit });
+  }
+  await call(off, 'PATCH', route, 400, auth({ body: {} }));
   const cat = owner.categories[0].id;
   await call(off, 'POST', '/api/transactions', 201, auth({ body: { amount_cents: 100, category_id: cat } }));
   for (const [limit, state] of [[null, 'not_set'], [200, 'within'], [100, 'reached'], [0, 'exceeded']]) {
@@ -242,6 +250,123 @@ test('TC-CONTRACT-006: expenses, filters, strict PATCH, keyed replay and empty20
   await call(off, 'DELETE', `/api/transactions/${keyed.body.id}`, 404, auth());
   await call(off, 'DELETE', '/api/transactions/not-an-id', 400, auth());
   await call(off, 'DELETE', `/api/transactions/${id}`, 204, auth());
+});
+
+test('support_control: six calendar months reconcile with category detail across leap day and New Year', async () => {
+  const { token, categories } = await user(off, 'history');
+  const id = categories[0].id;
+  for (const [spent_on, amount_cents, category_id] of [
+    ['2023-08-31', 999, null], ['2023-12-31', 650, id], ['2024-01-01', 350, id],
+    ['2024-02-29', 200, null], ['2024-02-08', 40, id],
+  ]) {
+    await call(off, 'POST', '/api/transactions', 201, { token, body: { spent_on, amount_cents, category_id } });
+  }
+  const route = '/api/summary?history=1&month=2024-02';
+  const summary = (await call(off, 'GET', route, 200, { token })).body;
+  assert.deepEqual(summary.history.map(m => [m.month, m.total_cents]), [
+    ['2023-09', 0], ['2023-10', 0], ['2023-11', 0],
+    ['2023-12', 650], ['2024-01', 350], ['2024-02', 240],
+  ]);
+  assert.equal(summary.total_cents, 240);
+  assert.deepEqual(summary.history.at(-1).by_category.map(c => [c.category_id, c.total_cents]),
+    [[null, 200], [id, 40]]);
+  const rows = (await call(off, 'GET', '/api/transactions?from=2023-09-01&to=2024-02-29', 200, { token })).body.items;
+  for (const month of summary.history) {
+    const expected = rows.filter(t => t.spent_on.startsWith(month.month)).reduce((sum, t) => sum + t.amount_cents, 0);
+    assert.equal(month.total_cents, expected);
+  }
+  await call(off, 'GET', route + '&history=1', 400, { token });
+  await call(off, 'GET', route + '&forecast=1', 400, { token });
+});
+
+test('support_control: month-end estimate counts Pay once and flags missing evidence', async () => {
+  const { token, categories } = await user(off, 'forecast');
+  const date = localToday();
+  const read = async () => (await call(off, 'GET', '/api/summary?forecast=1', 200, { token })).body.forecast;
+  await call(off, 'PUT', '/api/settings', 200, { token, body: { monthly_income_cents: 10000 } });
+  for (const [amount_cents, category_id] of [[650, categories[0].id], [350, categories[1].id], [200, null]]) {
+    await call(off, 'POST', '/api/transactions', 201, { token, body: { spent_on: date, amount_cents, category_id } });
+  }
+  assert.equal((await read()).projected_cents, 8800);
+  const base = { name: 'Monthly', amount_cents: 2000, day_of_month: 31, starts_on: date };
+  const sub = (await call(off, 'POST', '/api/schedules', 201, { token, body: base })).body;
+  const before = await read();
+  assert.equal(before.projected_cents, 6800);
+  assert.equal(before.reserved_cents, 2000);
+  assert.equal(before.items[0].status, 'reserved');
+  const paid = (await call(off, 'PATCH', `/api/schedules/${sub.id}/pay`, 200, { token })).body;
+  const after = await read();
+  assert.equal(after.projected_cents, 6800);
+  assert.equal(after.reserved_cents, 0);
+  assert.equal(after.items[0].status, 'paid');
+  await call(off, 'PATCH', `/api/transactions/${paid.transaction_id}`, 200, { token, body: { spent_on: '2021-01-01' } });
+  assert.equal((await read()).items[0].status, 'paid');
+  await call(off, 'DELETE', `/api/transactions/${paid.transaction_id}`, 204, { token });
+  assert.equal((await read()).items[0].status, 'uncertain');
+  const loan = (await call(off, 'POST', '/api/schedules', 201, { token, body: { ...base, total_count: 1 } })).body;
+  await call(off, 'PATCH', `/api/schedules/${loan.id}/pay`, 200, { token });
+  assert.deepEqual((await read()).items.map(row => row.schedule_id), [sub.id]);
+});
+
+test('support_control: short February separates missed schedules from negative projected balance', () => {
+  const { forecast } = require('../../src/forecast');
+  const db = new Database(':memory:');
+  try {
+    db.exec(fs.readFileSync(path.join(ROOT, 'src/schema.sql'), 'utf8'));
+    db.prepare('INSERT INTO users (email, password_hash) VALUES (?, ?)').run('period@example.test', 'fixture');
+    for (const day of [1, 29, 30, 31]) {
+      db.prepare(`INSERT INTO schedules (user_id, name, amount_cents, day_of_month, starts_on)
+                  VALUES (1, 'Synthetic', 500, ?, '2026-01-01')`).run(day);
+    }
+    const result = forecast(db, 1, '2026-02-15', 1000);
+    assert.equal(result.projected_cents, -500);
+    assert.deepEqual(result.items.map(item => [item.due_on, item.status, item.prior_unmatched]), [
+      ['2026-02-01', 'overdue', 1], ['2026-02-28', 'reserved', 1],
+      ['2026-02-28', 'reserved', 1], ['2026-02-28', 'reserved', 1],
+    ]);
+    assert.deepEqual(forecast(db, 2, '2026-02-15', 1000).items, []);
+  } finally { db.close(); }
+});
+
+test('support_control: literal note and amount search shares filters across transaction pages', async () => {
+  const account = await user(off, 'note-search');
+  const token = account.token;
+  const category = account.categories[0].id;
+  const date = localToday();
+  const note = 'За ЇЖУ · ČAJ 50%_off ΟΣΑ';
+  const create = async (amount, text, categoryId = category) => {
+    const body = { amount_cents: amount, note: text, category_id: categoryId, spent_on: date };
+    return (await call(off, 'POST', '/api/transactions', 201, { token, body })).body.id;
+  };
+  const lower = await create(200, note);
+  const upper = await create(300, note);
+  await create(199, note);
+  await create(301, note);
+  await create(225, 'За ЇЖУ · ČAJ 50XYoff');
+  await create(225, note, null);
+  const phrase = encodeURIComponent('  їжу · čaj 50%_  ');
+  const filters = `from=${date}&to=${date}&category_id=${category}&q=${phrase}&min_amount_cents=200&max_amount_cents=300`;
+  const list = async (query, status = 200) =>
+    (await call(off, 'GET', '/api/transactions?' + query, status, { token })).body;
+  assert.equal((await list('q=' + encodeURIComponent('ΟΣ'))).total, 5);
+  const first = await list(filters + '&paging=cursor&limit=1');
+  assert.equal(first.total, 2);
+  assert.deepEqual(first.items.map(row => row.id), [upper]);
+  const continuation = '&paging=cursor&limit=1&cursor=' + first.next_cursor;
+  const last = await list(filters + continuation);
+  assert.deepEqual(last.items.map(row => row.id), [lower]);
+  assert.equal(last.next_cursor, null);
+  const offset = await list(filters + '&offset=1&limit=1');
+  assert.deepEqual(offset, { items: last.items, total: 2 });
+  for (const changed of [filters.replace(phrase, 'coffee'), filters.replace('=200&', '=199&'),
+    filters.replace('=300', '=301')]) {
+    await list(changed + continuation, 400);
+  }
+  for (const invalid of ['min_amount_cents=10&max_amount_cents=9', 'min_amount_cents=-1',
+    'max_amount_cents=100000001', 'q=1&q=2', 'q=' + 'x'.repeat(101)]) {
+    await list(invalid, 400);
+  }
+  assert.equal((await list('q=%20&min_amount_cents=0&max_amount_cents=100000000')).total, 6);
 });
 
 test('PAGING-CONTROL: legacy offset drift after insertion and deletion', async () => {
@@ -356,6 +481,17 @@ test('PAGING-CONTROL: cursor survives earlier mutations and rejects invalid cont
 test('TC-CONTRACT-007: schedules, subscriptions, loans, pay, reopen and ownership', async () => {
   const base = { name: 'Synthetic subscription', amount_cents: 10, day_of_month: 31, starts_on: localToday() };
   const sub = await call(off, 'POST', '/api/schedules', 201, auth({ body: base }));
+  const keyedBody = { ...base, name: 'Synthetic retry' };
+  const headers = { 'Idempotency-Key': 'schedule-retry-test-001' };
+  const created = await call(off, 'POST', '/api/schedules', 201, auth({ body: keyedBody, headers }));
+  const replay = await call(off, 'POST', '/api/schedules', 201, auth({ body: keyedBody, headers }));
+  assert.deepEqual(replay.body, created.body);
+  assert.equal(replay.headers['idempotency-replayed'], 'true');
+  await call(off, 'POST', '/api/schedules', 409, auth({
+    body: { ...keyedBody, name: 'Different schedule' }, headers, code: 'IDEMPOTENCY_CONFLICT',
+  }));
+  const afterReplay = await call(off, 'GET', '/api/schedules', 200, auth());
+  assert.equal(afterReplay.body.filter(row => row.name === keyedBody.name).length, 1);
   assert.equal(sub.body.total_count, null); assert.equal(sub.body.remaining_count, null); assert.equal(sub.body.active, 1);
   const first = await call(off, 'PATCH', `/api/schedules/${sub.body.id}/pay`, 200, auth({ body: { ignored: true } }));
   const second = await call(off, 'PATCH', `/api/schedules/${sub.body.id}/pay`, 200, auth());
@@ -682,6 +818,56 @@ test('VALIDATION-CONTROL: nullable text coercion rejects only non-convertible JS
   const unchanged = await call(off, 'PATCH', `/api/transactions/${target.body.id}`, 200, auth({ body: { amount_cents: 2 } }));
   assert.equal(unchanged.body.note, null);
   assert.deepEqual(failures, [], 'text validation failures (no response bodies printed)');
+});
+
+test('support_control: portable backup is scoped, atomic, and repeatable', async () => {
+  const source = await user(off, 'portable-source');
+  const target = await user(off, 'portable-target');
+  const fresh = await user(off, 'portable-invalid');
+  const sourceAuth = { token: source.token };
+  const targetAuth = { token: target.token };
+  const category = source.categories[0].id;
+  await call(off, 'PATCH', '/api/categories/' + category, 200, { ...sourceAuth, body: {monthly_limit_cents: 0} });
+  await call(off, 'PUT', '/api/settings', 200, { ...sourceAuth, body: {monthly_income_cents: 150000, monthly_limit_cents: 650} });
+  await call(off, 'POST', '/api/transactions', 201, { ...sourceAuth,
+    body: { amount_cents: 650, category_id: category, spent_on: '2026-01-31', note: 'Jan' } });
+  await call(off, 'POST', '/api/transactions', 201, { ...sourceAuth,
+    body: { amount_cents: 320, spent_on: '2026-02-01' } });
+  const doc = (await call(off, 'GET', '/api/backup', 200, sourceAuth)).body;
+  assert.equal(doc.expenses.length, 2);
+  assert.equal(doc.settings.monthly_income_cents, 150000);
+  assert.equal(doc.categories.find(row => row.name === source.categories[0].name).monthly_limit_cents, 0);
+  const empty = (await call(off, 'GET', '/api/backup', 200, {token: fresh.token})).body;
+  const damaged = structuredClone(doc);
+  damaged.expenses[0].category_id = 'missing';
+  await call(off, 'POST', '/api/backup', 400, {token: fresh.token, body: damaged});
+  assert.deepEqual((await call(off, 'GET', '/api/backup', 200, {token: fresh.token})).body, empty);
+  assert.deepEqual((await call(off, 'POST', '/api/backup', 200, { ...targetAuth, body: doc })).body,
+    {restored:true, already_restored:false});
+  assert.deepEqual((await call(off, 'POST', '/api/backup', 200, { ...targetAuth, body: doc })).body,
+    {restored:false, already_restored:true});
+  const restored = (await call(off, 'GET', '/api/backup', 200, targetAuth)).body;
+  assert.deepEqual(restored.settings, doc.settings);
+  assert.equal(restored.expenses.length, doc.expenses.length);
+  assert.equal(restored.expenses.reduce((sum, item) => sum + item.amount_cents, 0), 970);
+  const january = await call(off, 'GET', '/api/summary?month=2026-01', 200, targetAuth);
+  assert.equal(january.body.total_cents, 650);
+  assert.equal(january.body.by_category.find(item => item.name === source.categories[0].name).limit_cents, 0);
+  await call(off, 'POST', '/api/backup', 409, { ...targetAuth, body: empty });
+  await call(off, 'GET', '/api/backup', 401);
+});
+
+test('support_control: savings archive round trip with signed entries', async () => {
+  const id = crypto.randomUUID();
+  const token = (await user(off, 'savings')).token;
+  await call(off, 'POST', '/api/goals', 200, { token, body: { id, name: 'Books', target_cents: 5000 } });
+  await call(off, 'POST', `/api/goals/${id}/entries`, 200,
+    { token, body: { id: crypto.randomUUID(), amount_cents: 1250 } });
+  await call(off, 'PATCH', `/api/goals/${id}`, 200, { token, body: { archived: true } });
+  const archive = (await call(off, 'GET', '/api/goals', 200, { token })).body;
+  const fresh = await user(off, 'savings-copy');
+  const restored = await call(off, 'POST', '/api/goals/restore', 200, { token: fresh.token, body: archive });
+  assert.deepEqual(restored.body, archive);
 });
 
 test('TC-CONTRACT-011: complete observed matrix, unexercised statuses and log privacy', () => {

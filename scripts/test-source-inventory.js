@@ -62,7 +62,7 @@ function expectedRole(file) {
   if (['qa/load/expense-write.js', 'qa/load/auth-burst.js',
     'qa/load/allowed-logins.js'].includes(file)) return 'main_load';
   if (['qa/e2e/synthetic-import.spec.js', 'qa/import/synthetic-import.test.js',
-    'qa/import/provider-adapter.test.js'].includes(file)) return 'provisional_import';
+    'qa/import/provider-adapter.test.js', 'qa/import/statement.test.js', 'qa/import/receipt.test.js'].includes(file)) return 'provisional_import';
   if ((file.startsWith('qa/e2e/ai/') && TEST_EXTENSION.test(file)) ||
       (file.startsWith('qa/ai/tests/') && TEST_EXTENSION.test(file)) ||
       file === 'qa/python/test_ai_keyed.py') return 'separate_ai';

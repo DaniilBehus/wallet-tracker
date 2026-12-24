@@ -6,6 +6,8 @@
 <a id="support-pack"></a>
 # Podporný balík
 
+[Zálohy, obnova a používanie offline](backup.md) · [História, odhad zostatku, úspory a import](planning.md)
+
 [← README](../../README.md) · [Prevádzková príručka](runbook.md) · [SQL diagnostika](sql-diagnostics.md) · [Cvičenie s logom](log-exercise.md)
 
 Ako podporovať spustený Wallet: spustiť ho, čítať log, skontrolovať údaje a prejsť od hláseného príznaku incidentu k jeho príčine. Text je určený pre aplikačnú podporu — človeka, ktorý počuje „nefunguje to“ a má logy, databázu a kód, ale nevidí obrazovku používateľa.

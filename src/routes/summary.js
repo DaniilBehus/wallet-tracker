@@ -2,7 +2,8 @@
 
 const express = require('express');
 const { db } = require('../db');
-const { monthBounds, currentMonth } = require('../dates');
+const { recentSpending, forecast } = require('../forecast');
+const { monthBounds, today } = require('../dates');
 const { readSettings, limitState } = require('../settings');
 const v = require('../validate');
 
@@ -10,11 +11,25 @@ const router = express.Router();
 
 // GET /api/summary?month=YYYY-MM
 router.get('/', (req, res) => {
-  const month = req.query.month === undefined ? currentMonth() : String(req.query.month);
+  const asOf = today();
+  const current = asOf.slice(0, 7);
+  const month = req.query.month === undefined ? current : req.query.month;
+  for (const flag of ['history', 'forecast']) {
+    if (req.query[flag] !== undefined && req.query[flag] !== '1') {
+      throw v.badRequest(flag + ' must be 1 when present');
+    }
+  }
+  if (req.query.forecast && month !== current) throw v.badRequest('forecast requires the current month');
   const bounds = monthBounds(month);
   if (!bounds) throw v.badRequest('month must be in YYYY-MM form');
 
-  const params = [req.userId, bounds.from, bounds.to];
+  // Pay may arrive from another server process between the aggregate and
+  // schedule reads. Read both from one snapshot to avoid double counting.
+  res.status(200).json(readSummary(req.userId, month, bounds, asOf, req.query));
+});
+
+const readSummary = db.transaction((userId, month, bounds, asOf, options) => {
+  const params = [userId, bounds.from, bounds.to];
 
   const { total_cents: totalCents } = db
     .prepare(
@@ -47,7 +62,7 @@ router.get('/', (req, res) => {
   const zeroRows = db.prepare(
     `SELECT id AS category_id, name, 0 AS total_cents, monthly_limit_cents
      FROM categories WHERE user_id = ? AND monthly_limit_cents IS NOT NULL ORDER BY id`
-  ).all(req.userId).filter(row => !spentIds.has(row.category_id));
+  ).all(userId).filter(row => !spentIds.has(row.category_id));
   const byCategory = [...spentRows, ...zeroRows]
     .sort((a, b) => b.total_cents - a.total_cents || a.category_id - b.category_id)
     .map(({ monthly_limit_cents, ...row }) => ({
@@ -60,10 +75,10 @@ router.get('/', (req, res) => {
   // the moment the next expense is added — the same reason next_due is not
   // stored. It may be negative: spending more than you earned is a fact, not an
   // error, and hiding it behind a zero would be the app lying to be polite.
-  const settings = readSettings(req.userId);
+  const settings = readSettings(userId);
   const incomeCents = settings.monthly_income_cents;
 
-  res.status(200).json({
+  return {
     month,
     total_cents: totalCents,
     income_cents: incomeCents,
@@ -72,7 +87,14 @@ router.get('/', (req, res) => {
     // as the balance above and never stored.
     ...limitState(settings.monthly_limit_cents, totalCents),
     by_category: byCategory,
-  });
+    ...(options.history && {
+      current_month: asOf.slice(0, 7),
+      history: recentSpending(db, userId, month, bounds.to),
+    }),
+    ...(options.forecast && {
+      forecast: forecast(db, userId, asOf, incomeCents - totalCents),
+    }),
+  };
 });
 
 module.exports = router;

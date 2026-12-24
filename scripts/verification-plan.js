@@ -26,9 +26,10 @@ const GROUPS = Object.freeze({
     node('check', 'scripts/check.js'),
     node('openapi', 'scripts/check-openapi.js'),
     node('contract', '--test', 'qa/contract/contract.test.js'),
-    node('db', '--test', 'qa/db/migration.test.js'),
+    node('db', '--test', 'qa/db/migration.test.js', 'qa/db/goals.test.js'),
     node('import', '--require', './qa/ai/support/no-network.js', '--test',
-      'qa/import/synthetic-import.test.js', 'qa/import/provider-adapter.test.js'),
+      'qa/import/synthetic-import.test.js', 'qa/import/provider-adapter.test.js',
+      'qa/import/statement.test.js', 'qa/import/receipt.test.js'),
     // Deliberately no npm test:api: that package command loads .env.
     { ...node('newman', 'qa/api/run.js'),
       artifacts: ['qa/reports/api-report.html', 'qa/reports/api-junit.xml'] },

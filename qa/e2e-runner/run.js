@@ -210,6 +210,7 @@ async function runManaged({ sourceEnv = process.env, tempParent = os.tmpdir(),
     if (interrupted) throw new Error('managed E2E interrupted before browser start');
     const browserEnv = cleanChildEnv(sourceEnv, {
       QA_E2E_MANAGED: '1', QA_E2E_BASE_URL: `http://127.0.0.1:${port}`,
+      ...(sourceEnv.WALLET_WEBKIT === '1' ? { WALLET_WEBKIT: '1' } : {}),
     });
     browser = spawn(process.execPath, [browserEntry, ...(browserEntry === CLI ? ['test'] : []), ...args],
       { cwd: ROOT, env: browserEnv, stdio: 'inherit' });

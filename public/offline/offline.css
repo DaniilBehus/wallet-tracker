@@ -1,0 +1,25 @@
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, sans-serif;
+}
+main { width: min(100%, 34rem); margin: auto; padding: 1.25rem 1rem 2rem; }
+h1, h2, p { margin: 0 0 .65rem; }
+h1 { font-size: 1.8rem; }
+h2 { font-size: 1.05rem; }
+section { margin-block: 1rem; padding: 1rem; background: var(--surface); border-radius: .75rem; }
+form { display: grid; gap: .75rem; }
+label { display: grid; gap: .25rem; }
+input, select, button {
+  min-height: 44px; max-width: 100%; padding: .5rem .7rem; font: inherit;
+  color: var(--text); background: var(--surface-soft); border: 1px solid var(--line-strong); border-radius: .4rem;
+}
+input[type="month"], input[type="date"], select { width: 100%; min-width: 0; color-scheme: dark; }
+button { color: var(--bg); background: var(--accent); font-weight: 600; }
+button:disabled, input:disabled { opacity: .65; }
+#export { margin-bottom: .65rem; }
+#expenses { padding-left: 1.25rem; overflow-wrap: anywhere; }
+#result, #offline-state { color: var(--muted); }
+#error { color: var(--danger); }

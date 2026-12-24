@@ -277,3 +277,8 @@ input[type="checkbox"] { accent-color: var(--accent); }
 .import-actions { flex-wrap: wrap; }
 .import-actions .btn { min-width: 120px; }
 .category-limit-error { margin: 0; color: var(--danger); overflow-wrap: anywhere; }
+
+.wallet-backup { margin: .5rem 1rem; }
+.wallet-backup summary { min-height: 44px; align-content: center; }
+.wallet-backup > :not(summary) { display: block; margin-block: .4rem; max-width: 100%; }
+.wallet-backup a { color: var(--accent); }

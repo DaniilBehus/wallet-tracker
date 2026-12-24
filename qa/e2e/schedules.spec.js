@@ -340,6 +340,26 @@ test.describe('Schedules', () => {
     await expect(schedules.rows.first()).toContainText('Telekom');
   });
 
+  test('support_control: retry after a lost schedule creation response keeps one schedule', async ({ signedIn, api }) => {
+    const schedules = new SchedulesPage(signedIn);
+    await schedules.goToSchedules();
+    const keys = [];
+    await signedIn.route('**/api/schedules', async route => {
+      if (route.request().method() !== 'POST') return route.continue();
+      keys.push(route.request().headers()['idempotency-key']);
+      if (keys.length > 1) return route.continue();
+      const committed = await route.fetch();
+      expect(committed.status()).toBe(201);
+      return route.abort('failed');
+    });
+    await schedules.create({ name: 'Retry subscription', amount: '3.50', day: 15, startsOn: '2026-01-01' });
+    await signedIn.reload();
+    await signedIn.getByTestId('write-retry').click();
+    await expect(signedIn.getByTestId('write-retry')).toHaveCount(0);
+    expect(keys).toEqual([expect.any(String), keys[0]]);
+    expect((await api.schedules()).map(row => row.name)).toEqual(['Retry subscription']);
+  });
+
   test('the loan checkbox is the only branch in the form', testCase('TC-E2E-018'), async ({ signedIn }) => {
     const schedules = new SchedulesPage(signedIn);
 

@@ -2,6 +2,8 @@
 
 # Support pack
 
+[Backups, recovery and offline use](backup.md) · [History, estimates, savings and imports](planning.md)
+
 [← README](../../README.md) · [Runbook](runbook.md) · [SQL diagnostics](sql-diagnostics.md) · [Log exercise](log-exercise.md)
 
 How to support Wallet once it runs: start it, read its log, check its data, and
