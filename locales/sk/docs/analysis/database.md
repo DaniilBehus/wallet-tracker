@@ -7,19 +7,9 @@
 
 [← Späť na README](../../README.md#start-here) · [Prehľad analýzy](README.md) · [Ďalej: ciele používateľa →](use-cases.md)
 
-[Otvoriť modulárnu mapu](database.svg) · [Zachovaný formálny SVG ERD](formal/database.svg) · [Upraviteľný zdroj Mermaid](database.mmd)
+[Otvoriť modulárnu mapu](database.svg) · [Formálny SVG ERD](formal/database.svg) · [Upraviteľný zdroj Mermaid](database.mmd)
 
-Viditeľná modulárna mapa zoskupuje sedem tabuliek a osem deklarovaných
-cudzích kľúčov; blok Mermaid a zachovaný formálny ERD ukazujú podrobnú notáciu.
-
-**Implementované a publikované v [datovanom zostavení 2026-09-29](README.md#dated-publication-evidence--2026-09-29); neskôr bolo zaznamenané UAT vlastníka s obmedzeným rozsahom.**
-Stĺpec kategórie bol zmrazený pred implementáciou v `4d08651`. Lokálna
-schéma a chránená migrácia teraz v SQLite vynucujú
-`CHECK (monthly_limit_cents IS NULL OR monthly_limit_cents >= 0)`,
-nielen validátor API. Všetkých osem vzťahov cudzích kľúčov zostáva
-nezmenených. Pozri [dôkaz o migrácii](../../qa/docs/test-report-category-limits.md)
-a [CL-D12 / REQ-CL-13](../../qa/docs/analysis-category-limits.md#req-cl-13).
-Pozri aj osobitný [datovaný záznam publikovania a CI](README.md#dated-publication-evidence--2026-09-29).
+Mapa a ERD zachytávajú 12 tabuliek a 14 deklarovaných vzťahov cudzích kľúčov. Zahŕňajú výdavky, rozpočty, evidenciu platieb, úspory a obnovu záloh. Limit kategórie je voliteľný a SQLite ho kontroluje.
 
 <!-- diagram-source: database.mmd -->
 
@@ -33,6 +23,12 @@ erDiagram
     categories |o..o{ schedules : category_id
     categories |o..o{ transactions : category_id
     schedules |o..o{ transactions : schedule_id
+    users ||--o{ schedule_create_requests : "viaže na účet"
+    users ||--o{ portable_backup_restores : "viaže na účet"
+    users ||..o{ savings_goals : vlastní
+    savings_goals ||..o{ savings_entries : "user_id a goal_id"
+    transactions ||--o| schedule_payments : "jeden záznam platby"
+    schedules ||..o{ schedule_payments : "eviduje platby"
     users {
         INTEGER id PK "NOT NULL; automatický prírastok"
         TEXT email UK "NOT NULL"
@@ -88,21 +84,52 @@ erDiagram
         INTEGER user_id PK "NOT NULL; globálna zástupná hodnota 0; BEZ FK"
         INTEGER count "NOT NULL; predvolene 0; nezáporné"
     }
+    schedule_create_requests {
+        INTEGER user_id PK, FK
+        TEXT operation_key PK
+        TEXT payload_hash
+        INTEGER schedule_id
+        TEXT response_json
+    }
+    portable_backup_restores {
+        INTEGER user_id PK, FK
+        TEXT digest PK
+    }
+    schedule_payments {
+        INTEGER transaction_id PK, FK
+        INTEGER schedule_id FK
+        TEXT period
+    }
+    savings_goals {
+        INTEGER seq PK
+        INTEGER user_id FK
+        TEXT id "jedinečné s user_id"
+        TEXT name
+        INTEGER target_cents
+        TEXT due_on
+        INTEGER archived
+    }
+    savings_entries {
+        INTEGER seq PK
+        INTEGER user_id FK
+        TEXT goal_id FK
+        TEXT id "jedinečné s user_id"
+        INTEGER amount_cents
+        TEXT recorded_on
+    }
 ```
 
 <a id="what-the-lines-mean"></a>
 ## Význam čiar
 
-Všetkých osem zobrazených vzťahov sú deklarované cudzie kľúče SQLite.
+Všetkých 14 zobrazených vzťahov sú deklarované cudzie kľúče SQLite.
 `||` znamená presne jedného rodiča; `|o` znamená nula alebo jeden
 (cudzí kľúč môže byť NULL); `o{` znamená nula až mnoho potomkov.
 Plné vzťahy sú identifikačné (kľúč rodiča je súčasťou PK potomka);
 bodkované sú neidentifikačné, **nie** nevynucované. Všetky cudzie
 kľúče sa pri štarte zapínajú pomocou `PRAGMA foreign_keys = ON`.
 
-Cudzie kľúče používateľa pri mazaní kaskádujú. Odkazy na kategóriu
-a pravidelnú platbu používajú predvolené `NO ACTION`, nie `SET NULL`
-ani kaskádu. Trasa momentálne poskytuje vytvorenie/zoznam kategórií,
+Cudzie kľúče používateľa pri mazaní kaskádujú. Voliteľné odkazy z výdavkov a plánov platieb používajú `NO ACTION`. Evidencia platieb a záznamy úspor sa odstránia pri odstránení ich rodiča. Trasa momentálne poskytuje vytvorenie/zoznam kategórií,
 nie ich mazanie; nullable odkazy neznamenajú, že rodičovské záznamy
 možno ľubovoľne vymazať.
 
@@ -125,21 +152,8 @@ znova. Cudzí kľúč používateľa zostáva vynucovaný. `ai_quota.user_id` ti
 preto nemá čiaru vzťahu k príslušnej tabuľke. Tabuľka opisu AI ani návrhov
 neexistuje.
 
-ERD obsahuje všetkých sedem aplikačných tabuliek a každý deklarovaný stĺpec
-vrátane limitu kategórie; vnútorné účtovníctvo automatického prírastku SQLite
-je vynechané. Indexy sú fyzické prístupové cesty, nie vzťahy:
-`idx_tx_user_date (user_id, spent_on)` a `idx_sched_user (user_id, active)`.
-Nový účet nemusí mať riadok nastavení; aplikácia vráti príjem 0 a limit
-`NULL` bez jeho vytvorenia.
+História výdavkov, stav limitu a odhad zostatku sa počítajú pri načítaní. Tabuľka `schedule_payments` uchováva pôvodné obdobie úhrady. Vklady a opravy patria do `savings_entries`. Zápis k cieľu je viazaný zloženým cudzím kľúčom na účet aj cieľ. Import používa existujúcu tabuľku `transaction_requests`. `portable_backup_restores` eviduje odtlačky obnovených súborov.
 
-`next_due`, zostávajúce splátky/hodnota, mesačné súčty, zvyšok príjmu
-a stav/zvyšok limitu sa počítajú pri čítaní. `paid_count` a `active`
-**sú** uložené a aktualizujú sa v transakcii pravidelnej platby;
-nenahrádzajte ich vymyslenou entitou histórie platieb. Primárne kľúče
-SQLite INTEGER sú neprázdne identifikátory riadkov aj tam, kde schéma
-výslovne neuvádza `NOT NULL`.
-
-<a id="source-and-coverage"></a>
 ## Zdroje a pokrytie
 
 - [Špecifikácia limitov kategórií](../../qa/docs/analysis-category-limits.md):

@@ -22,6 +22,8 @@ The six visible SVGs are **explanatory modular maps**, not BPMN or UML exports.
 Each page links its retained formal SVG and editable `.bpmn` or `.mmd` model;
 the original UML SVG is retained as its own formal source.
 
+The current six infographics also cover spending history, estimates, savings, imports and backups. Formal process diagrams document their original scenarios. The ERD reflects the current database. [User guide](../support/planning.md) · [Backups](../support/backup.md).
+
 ### Dated publication evidence — 2026-09-29
 
 The category implementation and OpenAPI checks were published in

@@ -6,7 +6,7 @@
 
 **Question:** how does a current limit change the displayed state without blocking records?
 
-![Modular monthly-limit map separating settings and expense writes from read-time status judgement: not set, within, reached or exceeded](monthly-limit-process.svg)
+![Monthly budget map showing spending history, limit status and the month-end estimate](monthly-limit-process.svg)
 
 [Open modular map](monthly-limit-process.svg) · [Retained formal BPMN SVG](formal/monthly-limit-process.svg) · [Editable BPMN 2.0 source](monthly-limit-process.bpmn)
 

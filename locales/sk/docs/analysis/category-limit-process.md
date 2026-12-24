@@ -13,7 +13,7 @@ Formálny model bol zmrazený pred implementáciou v `4d08651`; pozri
 Správanie existujúceho celkového limitu je zobrazené osobitne v
 [modeli mesačného limitu](monthly-limit-process.md).
 
-![Modulárna mapa limitov kategórií s bezpečnými zápismi vzhľadom na vlastníctvo, neblokovaným ukladaním výdavkov a štyrmi stavmi vypočítanými pri čítaní súhrnu](category-limit-process.svg)
+![Mapa limitov kategórií a prechodu na filtrované výdavky](category-limit-process.svg)
 
 [Otvoriť modulárnu mapu](category-limit-process.svg) · [Zachovaný formálny diagram BPMN](formal/category-limit-process.svg) · [Upraviteľný zdroj BPMN 2.0](category-limit-process.bpmn)
 

@@ -20,22 +20,17 @@ working code and test evidence. These are descriptive models, not enterprise
 experience or proof of owner acceptance.
 
 <p align="center">
-  <a href="docs/analysis/use-cases.svg"><img src="docs/analysis/use-cases.svg" width="720" alt="Modular Wallet capability map: account access connects expenses, categories, schedules, budgets, month review and optional AI drafts"></a>
+  <a href="docs/analysis/use-cases.svg"><img src="docs/analysis/use-cases.svg" width="720" alt="Wallet map covering expenses, planning, imports and backups"></a>
 </p>
 
-<p align="center"><strong>Capabilities, not a screen map</strong> · <a href="docs/analysis/use-cases.svg">Open full-size map</a> · <a href="docs/analysis/use-cases.md">Read the scope and formal UML source</a></p>
-
-**Choose a model:**
-
-- [Category-limit map](docs/analysis/category-limit-process.md): set or clear a budget; saving an expense is never blocked by it.
-- [Monthly-limit map](docs/analysis/monthly-limit-process.md): compare actual spending with the overall limit.
-- [AI expense map](docs/analysis/ai-expense-process.md): describe → review → explicitly save, with refusal and cancellation paths.
-- [Capability map](docs/analysis/use-cases.md): what a person can accomplish, and what is outside scope.
-- [Draft-and-save map](docs/analysis/draft-save-sequence.md): component responsibilities, keyed retries and transaction boundaries.
-- [Data-model map](docs/analysis/database.md): declared relationships, constraints and the category-limit column.
-
-These SVGs are explanatory modular maps. Each analysis page also links its
-retained formal BPMN, Mermaid or UML SVG and editable model where applicable.
+| Diagram | What it shows | SVG |
+|---|---|---|
+| [Wallet capabilities](docs/analysis/use-cases.md) | Expenses, planning, imports and backups | [SVG](docs/analysis/use-cases.svg) |
+| [AI expense entry](docs/analysis/ai-expense-process.md) | From description to review and save | [SVG](docs/analysis/ai-expense-process.svg) |
+| [Monthly budget and forecast](docs/analysis/monthly-limit-process.md) | History, spending limit and month-end balance | [SVG](docs/analysis/monthly-limit-process.svg) |
+| [Category limits](docs/analysis/category-limit-process.md) | Budget states and drill-down into filtered expenses | [SVG](docs/analysis/category-limit-process.svg) |
+| [Review and save](docs/analysis/draft-save-sequence.md) | CSV, receipts, duplicates and retry handling | [SVG](docs/analysis/draft-save-sequence.svg) |
+| [Data model](docs/analysis/database.md) | 12 tables and 14 foreign-key relationships | [SVG](docs/analysis/database.svg) |
 
 **Follow one feature: category budgets**
 
@@ -50,31 +45,32 @@ retained formal BPMN, Mermaid or UML SVG and editable model where applicable.
 
 ## Screenshots
 
+Screens from the Wallet server app with demo data.
+
 <p align="center">
-  <a href="docs/screenshots/1-add.png"><img src="docs/screenshots/1-add.png" width="350" alt="Add screen with amount keypad, category choices and Save button"></a>
+  <a href="docs/screenshots/2-month.png"><img src="docs/screenshots/2-month.png" width="285" alt="Monthly spending summary and six-month chart"></a>
   &nbsp;
-  <a href="docs/screenshots/2-month.png"><img src="docs/screenshots/2-month.png" width="350" alt="Month screen showing €822.70 spent against an €800 limit and a category breakdown"></a>
+  <a href="docs/screenshots/3-upcoming.png"><img src="docs/screenshots/3-upcoming.png" width="285" alt="Month-end estimate and the payments included in the reserve"></a>
 </p>
 
-<p align="center"><strong>Add an expense</strong> · <strong>Review the month and its limit</strong><br>Real app screens with demo account data</p>
-
-A personal finance web app for expenses, monthly spending limits, recurring
-charges and loan instalments. The repository includes its test design, automated
-checks, recorded results and defect investigations.
+<p align="center">
+  <a href="docs/screenshots/5-goals.png"><img src="docs/screenshots/5-goals.png" width="285" alt="Savings goal with progress and remaining amount"></a>
+  &nbsp;
+  <a href="docs/screenshots/6-import.png"><img src="docs/screenshots/6-import.png" width="285" alt="CSV or receipt photo selection before review"></a>
+</p>
 
 <details>
-<summary><strong>More screens: upcoming payments and schedules</strong></summary>
+<summary>More screens</summary>
 
 <p align="center">
-  <a href="docs/screenshots/3-upcoming.png"><img src="docs/screenshots/3-upcoming.png" width="270" alt="Upcoming subscription payments and remaining loan instalments"></a>
+  <a href="docs/screenshots/1-add.png"><img src="docs/screenshots/1-add.png" width="285" alt="Manual expense entry with categories and amount keypad"></a>
   &nbsp;
-  <a href="docs/screenshots/4-schedules.png"><img src="docs/screenshots/4-schedules.png" width="270" alt="Schedule form for recurring payments and finite loans"></a>
+  <a href="docs/screenshots/4-schedules.png"><img src="docs/screenshots/4-schedules.png" width="285" alt="Recurring payment and instalment form"></a>
 </p>
 
-Subscriptions repeat; loans stop after a set number of instalments. Both use the same
-schedule model. Recreate these four screenshots with `npm run screenshots`.
-
 </details>
+
+Regenerate these screenshots with `npm run screenshots`.
 
 ## Start here
 
@@ -83,7 +79,7 @@ schedule model. Recreate these four screenshots with `npm run screenshots`.
 - **Run it:** [Quick start](#quick-start) → [Test setup](docs/testing.md)
 - **Support it:** [Support pack](docs/support/README.md) → [Runbook](docs/support/runbook.md)
 - **Review QA work:** [QA evidence](#qa-evidence) → [Monthly limit case study](qa/docs/analysis-monthly-limit.md)
-- **Inspect the provisional synthetic import:** [Scope and owner decisions](qa/docs/analysis-synthetic-import.md) → [API routes](src/routes/imports.js) → [offline regression](qa/import/synthetic-import.test.js), [test-only loopback HTTP demonstrator](qa/import/provider-adapter.test.js), and [browser review test](qa/e2e/synthetic-import.spec.js). The browser only offers a fixed fictitious record; no provider connector is claimed.
+- **Import expenses** → [CSV and receipts](docs/support/planning.md) · [Import tests](qa/import/).
 - **Read the code:** [Folder map](#architecture) → [Architecture notes](spec/architecture.md)
 
 For the API, open the [OpenAPI contract, runnable checks and recorded coverage](docs/api/README.md).

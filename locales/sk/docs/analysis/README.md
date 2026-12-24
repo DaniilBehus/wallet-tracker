@@ -28,6 +28,8 @@ alebo UML. Každá stránka odkazuje na zachovaný formálny SVG a upraviteľný
 model `.bpmn` alebo `.mmd`; pôvodný SVG UML zostáva vlastným formálnym zdrojom.
 
 <a id="dated-publication-evidence--2026-09-29"></a>
+Aktuálnych šesť infografík pokrýva aj históriu, odhad zostatku, úspory, import a zálohy. Formálne procesy dokumentujú svoje pôvodné scenáre. ERD je aktualizovaný podľa databázy. [Používateľská príručka](../support/planning.md) · [Zálohy](../support/backup.md).
+
 ### Datované dôkazy o publikovaní — 2026-09-29
 
 Implementácia kategórií a kontroly OpenAPI boli publikované v

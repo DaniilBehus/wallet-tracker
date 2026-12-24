@@ -9,6 +9,8 @@
 
 [Otvoriť modulárnu mapu](draft-save-sequence.svg) · [Zachovaný formálny sekvenčný SVG](formal/draft-save-sequence.svg) · [Upraviteľný zdroj Mermaid](draft-save-sequence.mmd)
 
+![Mapa kontroly importu CSV a bločkov, potvrdenia a opakovania uloženia](draft-save-sequence.svg)
+
 Viditeľný SVG zoskupuje tvorbu návrhu, ľudskú kontrolu a trvalé uloženie
 s kľúčom. Blok Mermaid nižšie a zachovaný formálny SVG ukazujú podrobnú
 sekvenciu; šípky modulárnej mapy vysvetľujú, nepoužívajú notáciu Mermaid.

@@ -7,7 +7,7 @@
 
 [← Späť na README](../../README.md#start-here) · [Prehľad analýzy](README.md) · [Ďalej: spracovanie výdavku →](ai-expense-process.md)
 
-![Modulárna mapa možností, ktorá prepája prístup k účtu s výdavkami, kategóriami, pravidelnými platbami, rozpočtami, mesačným prehľadom a voliteľnými návrhmi AI](use-cases.svg)
+![Možnosti Wallet vrátane histórie, odhadu, úspor, importu CSV a bločkov a zálohovania](use-cases.svg)
 
 [Otvoriť modulárnu mapu](use-cases.svg) · [Zachovaný formálny diagram prípadov použitia UML](formal/use-cases.svg)
 
@@ -31,6 +31,8 @@ Rozpočty kategórií sú implementované a publikované; [dôkaz o publikovaní
 je odlišný od neskoršieho [UAT vlastníka s obmedzeným rozsahom](../../qa/docs/uat-current-build.md).
 
 <a id="source-and-coverage"></a>
+Aktuálna mapa zahŕňa históriu za šesť mesiacov, filtre, odhad zostatku, ciele úspor, import CSV a bločkov a oddelené zálohy pre Wallet Offline. Formálny diagram UML nižšie zachytáva pôvodný rozsah výdavkov a rozpočtov. [Postupy a obmedzenia](../support/planning.md) · [Zálohy a offline režim](../support/backup.md).
+
 ## Zdroje a pokrytie
 
 | Cieľ | Implementácia / testy |

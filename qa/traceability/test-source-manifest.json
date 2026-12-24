@@ -4766,7 +4766,7 @@
     },
     {
       "path": "scripts/render-analysis-maps.js",
-      "sha256": "e1cc97c32f86301efaa2d60b76c877f15a90c5d00944053fd25efe2c16e2c9d7",
+      "sha256": "d7ac749d5a83c92d054a91c7aab45682846f376ef090a9bfa4e4c7c1f588bcf2",
       "role": "tooling",
       "roleNote": "Static checker or development tool; not a case: scripts/render-analysis-maps.js",
       "declarations": [],
@@ -4778,7 +4778,7 @@
     },
     {
       "path": "scripts/render-analysis.js",
-      "sha256": "dcc78c920f9525d9402da3ac1b53a61c9ec0ca180379ad14e83f3848d7fd3f05",
+      "sha256": "63ad7f0c1ec3942181d5cfea27fa56aa57d29a87e7cfa492de9b632921d50093",
       "role": "tooling",
       "roleNote": "Static checker or development tool; not a case: scripts/render-analysis.js",
       "declarations": [],
@@ -4790,7 +4790,7 @@
     },
     {
       "path": "scripts/screenshots.js",
-      "sha256": "abaf7f87b85139822ed4d4dd0af52df1443ecd061382e4ba440c7458fd9fc3e1",
+      "sha256": "b92c416100dbd2f6d96acac624160a82566784b2bdad95fe7d284cbea4a8e7bd",
       "role": "tooling",
       "roleNote": "Static checker or development tool; not a case: scripts/screenshots.js",
       "declarations": [],

@@ -9,7 +9,7 @@
 
 **Otázka:** ako aktuálny limit zmení zobrazený stav bez blokovania záznamov?
 
-![Modulárna mapa mesačného limitu oddeľujúca nastavenia a zápis výdavkov od vyhodnotenia stavu pri čítaní: nenastavený, v limite, dosiahnutý alebo prekročený](monthly-limit-process.svg)
+![Mapa mesačného rozpočtu, histórie výdavkov a odhadu zostatku](monthly-limit-process.svg)
 
 [Otvoriť modulárnu mapu](monthly-limit-process.svg) · [Zachovaný formálny diagram BPMN](formal/monthly-limit-process.svg) · [Upraviteľný zdroj BPMN 2.0](monthly-limit-process.bpmn)
 

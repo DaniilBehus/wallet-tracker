@@ -24,13 +24,14 @@ const { pathToFileURL } = require('node:url');
 const { chromium } = require('playwright');
 
 const root = path.resolve(__dirname, '..');
-const docs = path.join(root, 'docs/analysis');
+const slovak = process.argv.includes('--sk');
+const docs = path.join(root, slovak ? 'locales/sk/docs/analysis' : 'docs/analysis');
 const formal = path.join(docs, 'formal');
 const args = process.argv.slice(2);
 const check = args.includes('--check');
-const positional = args.filter((arg) => arg !== '--check');
+const positional = args.filter((arg) => arg !== '--check' && arg !== '--sk');
 const tools = path.resolve(root, positional[0] || 'output/analysis-tools');
-const review = path.join(root, 'output/analysis-review');
+const review = path.join(root, slovak ? 'output/analysis-review-sk' : 'output/analysis-review');
 
 const MODELS = {
   'ai-expense-process': {
@@ -55,8 +56,8 @@ const MODELS = {
   },
   database: {
     kind: 'mermaid',
-    title: 'Database — schema and category limits',
-    desc: 'Schema and declared foreign keys, including the nullable category-limit column with its enforced CHECK; owner acceptance is recorded separately in the linked UAT document.',
+    title: slovak ? 'Dátový model Wallet' : 'Wallet data model',
+    desc: slovak ? 'Dvanásť tabuliek a štrnásť cudzích kľúčov vrátane úspor, platieb a obnovy záloh.' : 'Twelve tables and fourteen foreign keys, including savings, payment evidence and backup restores.',
   },
   'use-cases': { kind: 'uml' },
 };
@@ -230,7 +231,7 @@ async function exportPreview(page, model, { svg, warnings }) {
   }
   await page.locator('svg').first().screenshot({ path: path.join(review, model + '.png') });
   fs.writeFileSync(path.join(review, model + '-validation.json'), JSON.stringify({ ...warnings, layout }, null, 2) + '\n');
-  console.log(JSON.stringify({ model, step: check ? 'SVG_CHECK' : 'SVG_EXPORT', output: 'docs/analysis/formal/' + model + '.svg', ...layout }));
+  console.log(JSON.stringify({ model, step: check ? 'SVG_CHECK' : 'SVG_EXPORT', output: path.relative(root, target), ...layout }));
 }
 
 /**
