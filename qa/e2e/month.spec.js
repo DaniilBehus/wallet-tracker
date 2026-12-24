@@ -913,20 +913,29 @@ test('support_control: a large offline profile can grow and restore beyond the p
 
 test('support_control: local receipt review reads a printed total and only saves on confirmation', async ({ signedIn, request, user }) => {
   const page = signedIn;
-  const photo = await page.evaluate(() => {
-    const canvas = document.createElement('canvas');
-    canvas.width = 750;
-    canvas.height = 420;
-    const ctx = canvas.getContext('2d');
-    ctx.fillStyle = 'white';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.font = 'bold 42px Arial';
-    ctx.fillStyle = 'black';
-    ['GREEN MARKET', '2025-03-14', 'VAT  2.00', 'TOTAL EUR  12.50', 'CHANGE  7.50']
-      .forEach((line, i) => ctx.fillText(line, 50, 70 + 70 * i));
-    return canvas.toDataURL('image/png').split(',')[1];
-  });
-  const image = { name: 'sample.png', mimeType: 'image/png', buffer: Buffer.from(photo, 'base64') };
+  test.slow(); // Three sequential OCR workers share this scenario.
+  // Render each slip independently and pass the PNG through the real local OCR worker.
+  async function reviewPhoto(lines, shop, date, amount) {
+    const photo = await page.evaluate(text => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 750;
+      canvas.height = 70 * (text.length + 1);
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = 'white';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.font = 'bold 42px Arial';
+      ctx.fillStyle = 'black';
+      text.forEach((line, i) => ctx.fillText(line, 50, 70 + 70 * i));
+      return canvas.toDataURL('image/png').split(',')[1];
+    }, lines);
+    await upload.setInputFiles({ name: 'sample.png', mimeType: 'image/png', buffer: Buffer.from(photo, 'base64') });
+    await dialog.getByRole('button', { name: 'Review receipt' }).click({ timeout: 20000 });
+    await expect(dialog.getByLabel('Amount (€)')).toHaveValue(amount);
+    await expect(dialog.getByLabel('Date', { exact: true })).toHaveValue(date);
+    await expect(dialog.getByLabel('Description')).toHaveValue(shop);
+    expect(imports).toEqual([]);
+  }
+
   const upload = page.getByLabel('Choose receipt photo');
   const dialog = page.getByRole('dialog', { name: 'Import expenses' });
   const expenseCount = async () => (await (await request.get('/api/summary?month=2025-03', {
@@ -937,12 +946,23 @@ test('support_control: local receipt review reads a printed total and only saves
     if (req.method() === 'POST') imports.push([new URL(req.url()).pathname, req.postData()?.length]);
   });
   await page.getByRole('button', { name: 'CSV & receipts' }).click();
-  await upload.setInputFiles(image);
-  await dialog.getByRole('button', { name: 'Review receipt' }).click({ timeout: 20000 });
-  await expect(dialog.getByLabel('Amount (€)')).toHaveValue('12.50');
-  await expect(dialog.getByLabel('Date', { exact: true })).toHaveValue('2025-03-14');
-  await expect(dialog.getByLabel('Description')).toHaveValue('GREEN MARKET');
-  expect(imports).toEqual([]);
+  await test.step('Clear Slovak total and local date', async () => {
+    await reviewPhoto(['MESTO MARKET', '13.03.2025', 'CELKOM  8,40 EUR'], 'MESTO MARKET', '2025-03-13', '8.40');
+    await dialog.getByRole('button', { name: 'Start over' }).click();
+  });
+  await test.step('Conflicting totals require a manual amount', async () => {
+    await reviewPhoto(['MINI MARKET', '2025-03-15', 'SPOLU  6.50 EUR', 'CELKOM  9.50 EUR'],
+      'MINI MARKET', '2025-03-15', '');
+    await dialog.getByRole('combobox', { name: 'Category' }).selectOption({ label: 'Groceries' });
+    await dialog.getByRole('button', { name: 'Preview selected' }).click();
+    await expect(dialog.getByRole('alert')).toContainText('positive amount');
+    expect(imports).toEqual([]);
+    await dialog.getByRole('button', { name: 'Start over' }).click();
+  });
+  await test.step('SPOLU takes precedence over DPH, cash and change', async () => {
+    await reviewPhoto(['GREEN MARKET', '2025-03-14', 'DPH  2.00', 'SPOLU EUR  12.50', 'HOTOVOST  20.00', 'VYDAVOK  7.50'],
+      'GREEN MARKET', '2025-03-14', '12.50');
+  });
   await dialog.getByRole('combobox', { name: 'Category' }).selectOption({ label: 'Groceries' });
   await dialog.getByRole('button', { name: 'Preview selected' }).click();
   await expect(dialog.getByRole('heading', { name: 'Review before saving' })).toBeVisible();
@@ -952,4 +972,99 @@ test('support_control: local receipt review reads a printed total and only saves
   expect(imports.map(r => r[0])).toEqual(['/api/imports/preview', '/api/imports/confirm']);
   expect(imports.every(r => r[1] < 1024)).toBe(true);
   expect(await expenseCount()).toBe(1250);
+});
+
+test('support_control: overlapping statements reconcile before an explicit duplicate decision', async ({ signedIn, request, user }) => {
+  const page = signedIn;
+  const dialog = page.getByRole('dialog', { name: 'Import expenses' });
+  const confirm = dialog.getByRole('button', { name: 'Confirm import' });
+  const breakdown = dialog.getByRole('region', { name: 'Statement breakdown' });
+  const amount = label => breakdown.getByLabel(label, { exact: true });
+  const original = '2025-03-14;Market;-80,00;EUR;market-1';
+
+  async function preview(name, rows) {
+    await page.getByRole('button', { name: 'CSV & receipts' }).click();
+    await dialog.getByLabel('Choose CSV file').setInputFiles({
+      name, mimeType: 'text/csv',
+      buffer: Buffer.from(['date;description;amount;currency;id', ...rows].join('\n')),
+    });
+    await dialog.getByLabel('Default category').selectOption({ label: 'Groceries' });
+    await dialog.getByRole('button', { name: 'Show entries' }).click();
+    for (let line = 2; line <= rows.length + 1; line++) {
+      await dialog.getByRole('checkbox', { name: 'Line ' + line + ' ·' }).check();
+    }
+    await dialog.getByRole('button', { name: 'Preview selected' }).click();
+    await expect(breakdown).toBeVisible();
+  }
+
+  async function savedAmounts() {
+    const response = await request.get('/api/transactions?from=2025-03-01&to=2025-03-31', {
+      headers: { Authorization: 'Bearer ' + user.token },
+    });
+    expect(response.status()).toBe(200);
+    return (await response.json()).items.map(item => item.amount_cents).sort((a, b) => a - b);
+  }
+
+  await preview('first.csv', [original, '2025-03-14;Coffee;-5,00;EUR;coffee-1']);
+  await confirm.click();
+  await expect(dialog).toBeHidden();
+
+  // An identical bank ID is a replay. A second coffee with its own ID needs a decision.
+  await preview('overlap.csv', [original, '2025-03-15;Shop;-35,00;EUR;shop-1', '2025-03-14;Coffee;-5,00;EUR;coffee-2']);
+  await expect(amount('Valid debits')).toContainText(eurWithin(12000));
+  await expect(amount('Already imported')).toContainText(eurWithin(8000));
+  await expect(amount('Ready to import')).toContainText(eurWithin(3500));
+  await expect(amount('Needs review')).toContainText(eurWithin(500));
+  await expect(amount('Not selected')).toContainText(eurWithin(0));
+  await expect(dialog.getByText('1 to import · €35.00')).toBeVisible();
+
+  await dialog.getByRole('checkbox', { name: /Possible duplicate/ }).check();
+  await expect(amount('Ready to import')).toContainText(eurWithin(4000));
+  await expect(amount('Needs review')).toContainText(eurWithin(0));
+  await expect(dialog.getByText('2 to import · €40.00')).toBeVisible();
+  expect(await savedAmounts()).toEqual([500, 8000]);
+  await confirm.click();
+  await expect(dialog).toBeHidden();
+  expect(await savedAmounts()).toEqual([500, 500, 3500, 8000]);
+
+  await preview('replay.csv', [original]);
+  await expect(amount('Already imported')).toContainText(eurWithin(8000));
+  await expect(confirm).toBeDisabled();
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+});
+
+test('support_control: statement edits preserve original totals and leave unselected debits unchecked', async ({ signedIn }) => {
+  const page = signedIn;
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.getByRole('button', { name: 'CSV & receipts' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Import expenses' });
+  await dialog.getByLabel('Choose CSV file').setInputFiles({
+    name: 'partial.csv', mimeType: 'text/csv',
+    buffer: Buffer.from([
+      'date;description;amount;currency;id',
+      '2025-03-16;Coffee;-5,00;EUR;coffee-3',
+      '2025-03-17;Shop;-35,00;EUR;shop-2',
+      '2025-03-18;Refund;10,00;EUR;refund-1',
+    ].join('\n')),
+  });
+  await dialog.getByLabel('Default category').selectOption({ label: 'Groceries' });
+  await dialog.getByRole('button', { name: 'Show entries' }).click();
+  await dialog.getByRole('checkbox', { name: /Line 2/ }).check();
+  await dialog.getByLabel('Amount (€)').fill('4.99');
+  const preview = dialog.getByRole('button', { name: 'Preview selected' });
+  await preview.focus();
+  await preview.press('Enter');
+  const heading = dialog.getByRole('heading', { name: 'Review before saving' });
+  await expect(heading).toBeFocused();
+  const breakdown = dialog.getByRole('region', { name: 'Statement breakdown' });
+  await expect(breakdown.getByLabel('Valid debits', { exact: true })).toContainText(eurWithin(4000));
+  await expect(breakdown.getByLabel('Not selected', { exact: true })).toContainText(eurWithin(3500));
+  await expect(breakdown.getByLabel('Ready to import', { exact: true })).toContainText(eurWithin(500));
+  await expect(breakdown).toContainText('Skipped rows outside this total: 1');
+  await expect(breakdown).toContainText('Amounts edited: 1');
+  await expect(dialog.getByText('1 to import · €4.99')).toBeVisible();
+  expect(await dialog.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
+  await dialog.getByRole('button', { name: 'Edit selection' }).click();
+  await expect(dialog.getByLabel('Amount (€)')).toHaveValue('4.99');
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
 });

@@ -40,11 +40,32 @@ date;description;amount;currency;id
 - Prefer unique transaction IDs. Without an ID, identity depends on the file and row. Review overlapping statements. A different ID with the same date and amount requires an explicit choice.
 - If the response is lost, retry the same confirmation. Reusing an ID with different details or after deleting the original expense can produce a conflict. An invalid batch saves no rows.
 
+#### Check the statement totals
+
+Choose **Preview selected**. **Statement breakdown** totals the valid EUR debits in the entire file. Skipped rows are counted separately. Choose **Edit selection** to see why each was skipped. Each group shows the row count and original statement amount.
+
+| Status | Example | What happens when you confirm |
+|---|---:|---|
+| Already imported | €80 | Wallet skips the earlier import. |
+| Ready to import | €35 | Wallet saves the selected expenses. |
+| Needs review | €5 | A possible duplicate stays out unless you include it as a separate expense. |
+| Not selected | €0 | These rows were never checked for duplicates and stay out. |
+
+Of the €120 in the file, €35 will be saved. If the €5 purchase was separate, select it to bring the import to €40. If you edited an amount, check the adjusted total beside **Confirm import**. [Overlapping statement test](../../qa/e2e/month.spec.js#L977)
+
 ### Receipt
 
 Choose a JPEG, PNG or WebP up to 10 MiB. On first use the app loads the OCR worker, one WebAssembly engine and English language data from the Wallet server, about 7 MB altogether. Recognition runs on the device. The photo stays in the browser.
 
 Check the draft against the receipt. The reader looks for a printed euro total, a date and a possible shop name. Photo quality, language and layout affect accuracy. Fill missing fields manually and select a category. **Cancel** clears the draft. Reusing exactly the same photo keeps the same identifier. Another photo of the same purchase can still require manual review.
+
+The [browser OCR test](../../qa/e2e/month.spec.js#L914) uses three synthetic PNG images. These examples cover printed layouts. Glare and blur in camera photos can affect recognition.
+
+| Sample | Printed amounts | Expected draft |
+|---|---|---|
+| MESTO MARKET | CELKOM €8.40 | 13 Mar 2025 · €8.40 |
+| GREEN MARKET | SPOLU €12.50, DPH €2, cash €20, change €7.50 | 14 Mar 2025 · €12.50 |
+| MINI MARKET | SPOLU €6.50, CELKOM €9.50 | 15 Mar 2025 · enter amount manually |
 
 ### What the files preserve
 

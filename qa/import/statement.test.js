@@ -4,6 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { startWallet, registerUser, localToday, countTransactions, client } = require('../ai/support/wallet-server');
 const { parse, statement } = require('../../public/imports');
+const reconcile = require('../../public/reconciliation');
 
 const source = 'statement-csv-v1';
 const mapping = { date: 1, description: 0, amount: 2, currency: 3, id: 4 };
@@ -32,6 +33,52 @@ test('CSV maps explicit dates, quotes and cents and explains skipped lines', () 
   assert.equal(statement(simple, { ...mapping, id: -1 }, 'iso')[0].amount_cents, 349);
   assert.throws(() => parse(csv + '\n"truncated', ';'), /quote/);
   assert.throws(() => parse('a;b;c;d\n' + '1;2;3;4\n'.repeat(501), ';'), /500/);
+});
+
+const debits = [
+  { line: 2, amount_cents: 8000 },
+  { line: 3, amount_cents: 3500 },
+  { line: 4, amount_cents: 500 },
+];
+
+test('statement reconciliation accounts for every valid debit exactly once', () => {
+  const result = reconcile(debits, [
+    { ...debits[2], state: 'possible_duplicate', include: false },
+    { ...debits[0], state: 'already_imported' },
+    { ...debits[1], state: 'new' },
+  ]);
+  assert.deepEqual(result, {
+    total: { count: 3, cents: 12000 },
+    imported: { count: 1, cents: 8000 },
+    ready: { count: 1, cents: 3500 },
+    review: { count: 1, cents: 500 },
+    unselected: { count: 0, cents: 0 },
+    skipped: 0,
+    toImport: { count: 1, cents: 3500 },
+    edited: 0,
+  });
+});
+
+test('accepting a match moves its original value to ready and only submits the edited cents', () => {
+  const result = reconcile(debits, [
+    { ...debits[1], state: 'new' },
+    { line: 4, amount_cents: 499, state: 'possible_duplicate', include: true },
+  ]);
+  assert.deepEqual(result.total, { count: 3, cents: 12000 });
+  assert.deepEqual(result.unselected, { count: 1, cents: 8000 });
+  assert.deepEqual(result.ready, { count: 2, cents: 4000 });
+  assert.deepEqual(result.review, { count: 0, cents: 0 });
+  assert.deepEqual(result.toImport, { count: 2, cents: 3999 });
+  assert.equal(result.edited, 1);
+});
+
+test('skipped CSV rows never enter the debit total or the unselected balance', () => {
+  const rows = statement(parse(csv, ';'), mapping, 'local');
+  const result = reconcile(rows, [{ line: 3, amount_cents: 1225, state: 'already_imported' }]);
+  assert.equal(result.skipped, 4);
+  assert.deepEqual(result.total, { count: 2, cents: 1575 });
+  assert.deepEqual(result.unselected, { count: 1, cents: 350 });
+  assert.deepEqual(result.toImport, { count: 0, cents: 0 });
 });
 
 function record(user, id, amount = 350) {

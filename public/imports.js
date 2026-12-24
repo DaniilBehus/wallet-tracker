@@ -332,7 +332,7 @@
           const data = await api('/imports/preview', { method: 'POST', body: { source, records } });
           if (data.source !== source || data.records.length !== records.length ||
               records.some((item, i) => data.records[i].external_id !== item.external_id)) throw Error('Invalid preview');
-          if (generation === current) reviewBatch(source, data.records, chosen.map(f => f.label), records);
+          if (generation === current) reviewBatch(source, data.records, chosen, records, rows);
         } catch (e) {
           if (generation === current) fail(e.status === 409
             ? 'An ID was already used with different details or the original was deleted. Check earlier imports and deselect that row.'
@@ -341,7 +341,33 @@
       }
     }
 
-    function reviewBatch(source, responses, labels, records) {
+    function statementBreakdown(summary) {
+      const section = element('section', { className: 'wi-breakdown' },
+        element('h4', { id: 'wi-breakdown-title' }, 'Statement breakdown'));
+      section.setAttribute('aria-labelledby', 'wi-breakdown-title');
+      const list = element('dl');
+      for (const [label, group] of [
+        ['Valid debits', summary.total],
+        ['Already imported', summary.imported],
+        ['Ready to import', summary.ready],
+        ['Needs review', summary.review],
+        ['Not selected', summary.unselected],
+      ]) {
+        const term = element('dt', { id: 'wi-group-' + list.childElementCount }, label);
+        const value = element('dd', {}, group.count + ' · ' + formatMoney(group.cents));
+        value.setAttribute('aria-labelledby', term.id);
+        list.append(term, value);
+      }
+      section.append(list);
+      if (summary.skipped) section.append(hint('Skipped rows outside this total: ' + summary.skipped));
+      if (summary.unselected.count) section.append(hint('Unselected rows have not been checked for duplicates.'));
+      if (summary.review.count) section.append(hint('Possible duplicates are excluded unless you include them below.'));
+      if (summary.edited) section.append(hint('Amounts edited: ' + summary.edited +
+        '. The breakdown uses original amounts. The import total includes your edits.'));
+      return section;
+    }
+
+    function reviewBatch(source, responses, chosen, records, rows) {
       const current = generation;
       const panel = element('div', { className: 'wi-panel' }, element('h3', {}, 'Review before saving'),
         hint('Nothing saved yet. A matching date and amount may be a separate expense. Include it only if you are sure.'));
@@ -349,30 +375,44 @@
       total.setAttribute('role', 'status');
       const confirm = button('Confirm import', save, true);
       const back = button('Edit selection', () => show(editor));
+      const breakdown = source === csv ? element('div') : null;
+      if (breakdown) panel.append(breakdown);
       const choices = [];
       function selected() {
-        return choices.filter(c => !c.opt || c.opt.checked).map(c => c.item);
+        return choices.filter(c => c.state === 'new' || c.opt?.checked).map(c => c.item);
       }
       function updateTotal() {
-        const rows = selected();
-        total.textContent = rows.length + ' to import · ' + formatMoney(rows.reduce((sum, r) => sum + r.amount_cents, 0));
-        confirm.disabled = rows.length === 0;
+        let count, cents;
+        if (breakdown) {
+          const summary = window.WalletReconciliation(rows, choices.map(({ line, item, state, opt }) => ({
+            line, amount_cents: item.amount_cents, state, include: Boolean(opt?.checked),
+          })));
+          breakdown.replaceChildren(statementBreakdown(summary));
+          ({ count, cents } = summary.toImport);
+        } else {
+          const batch = selected();
+          count = batch.length;
+          cents = batch.reduce((sum, item) => sum + item.amount_cents, 0);
+        }
+        total.textContent = count + ' to import · ' + formatMoney(cents);
+        confirm.disabled = count === 0;
       }
       for (const [index, response] of responses.entries()) {
         const row = records[index];
         const card = element('div', { className: 'wi-card' },
-          element('strong', {}, labels[index] + ' · ' + formatMoney(row.amount_cents)),
+          element('strong', {}, chosen[index].label + ' · ' + formatMoney(row.amount_cents)),
           hint([row.spent_on, row.category_name, row.note].filter(Boolean).join(' · ')));
+        const choice = { line: chosen[index].row.line, state: response.state, item: row };
         if (response.state === 'already_imported') {
           card.append('Already imported · skipped');
         } else if (response.state === 'possible_duplicate') {
           const opt = element('input', { type: 'checkbox' });
           opt.addEventListener('change', updateTotal);
           card.append(check(opt, 'Possible duplicate · include as a separate expense'));
-          choices.push({ opt, item: { ...row, allow_duplicate: true } });
-        } else if (response.state === 'new') {
-          choices.push({ item: row });
-        } else throw Error('Unsupported preview state');
+          choice.opt = opt;
+          choice.item = { ...row, allow_duplicate: true };
+        } else if (response.state !== 'new') throw Error('Unsupported preview state');
+        choices.push(choice);
         panel.append(card);
       }
       updateTotal();
