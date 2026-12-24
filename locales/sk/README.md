@@ -21,21 +21,17 @@ Dokumentácia je dostupná v angličtine a slovenčine v jednom repozitári; apl
 Preskúmajte, ako sa funkcia osobného projektu dostane od obchodného pravidla cez model a fungujúci kód až po dôkazy z testovania. Modely opisujú projekt; nie sú tvrdením o komerčnej skúsenosti ani dôkazom, že vlastník prijal výsledok.
 
 <p align="center">
-  <a href="docs/analysis/use-cases.svg"><img src="docs/analysis/use-cases.svg" width="720" alt="Modulárna mapa možností Wallet: účet prepája výdavky, kategórie, rozvrhy platieb, rozpočty, mesačný prehľad a voliteľné návrhy AI"></a>
+  <a href="docs/analysis/use-cases.svg"><img src="docs/analysis/use-cases.svg" width="720" alt="Mapa Wallet pre výdavky, plánovanie, import a zálohovanie"></a>
 </p>
 
-<p align="center"><strong>Možnosti produktu, nie mapa obrazoviek</strong> · <a href="docs/analysis/use-cases.svg">Otvoriť veľkú mapu</a> · <a href="docs/analysis/use-cases.md">Prečítať rozsah a zdroj formálneho modelu UML</a></p>
-
-**Vyberte si model:**
-
-- [Mapa limitu kategórie](docs/analysis/category-limit-process.md): nastavte alebo vymažte rozpočet; uloženie výdavku limit nikdy nezablokuje.
-- [Mapa mesačného limitu](docs/analysis/monthly-limit-process.md): porovnajte skutočné výdavky s celkovým limitom.
-- [Mapa zadania výdavku cez AI](docs/analysis/ai-expense-process.md): opísať → skontrolovať → výslovne uložiť, vrátane odmietnutia a zrušenia.
-- [Mapa možností](docs/analysis/use-cases.md): čo môže používateľ urobiť a čo je mimo rozsahu.
-- [Mapa návrhu a uloženia](docs/analysis/draft-save-sequence.md): zodpovednosti komponentov, opakovanie požiadavky s kľúčom a hranice transakcií.
-- [Dátový model](docs/analysis/database.md): vzťahy, obmedzenia a stĺpec limitu kategórie.
-
-Tieto SVG sú vysvetľujúce modulárne mapy. Každá analytická stránka odkazuje aj na zachovaný formálny BPMN, Mermaid alebo UML SVG a tam, kde existuje, na editovateľný model.
+| Schéma | Čo ukazuje | SVG |
+|---|---|---|
+| [Možnosti Wallet](docs/analysis/use-cases.md) | Výdavky, plánovanie, import a zálohovanie | [SVG](docs/analysis/use-cases.svg) |
+| [Zadanie s pomocou AI](docs/analysis/ai-expense-process.md) | Od opisu po kontrolu a uloženie výdavku | [SVG](docs/analysis/ai-expense-process.svg) |
+| [Mesačný rozpočet a odhad](docs/analysis/monthly-limit-process.md) | História, limit a zostatok na konci mesiaca | [SVG](docs/analysis/monthly-limit-process.svg) |
+| [Limity kategórií](docs/analysis/category-limit-process.md) | Stavy limitov a prechod na filtrované výdavky | [SVG](docs/analysis/category-limit-process.svg) |
+| [Kontrola a uloženie](docs/analysis/draft-save-sequence.md) | CSV, bločky, duplicity a bezpečné opakovanie | [SVG](docs/analysis/draft-save-sequence.svg) |
+| [Dátový model](docs/analysis/database.md) | 12 tabuliek a 14 vzťahov cudzích kľúčov | [SVG](docs/analysis/database.svg) |
 
 **Sledujte jednu funkciu: rozpočty kategórií**
 
@@ -51,28 +47,32 @@ Tieto SVG sú vysvetľujúce modulárne mapy. Každá analytická stránka odkaz
 <a id="screenshots"></a>
 ## Snímky obrazovky
 
+Snímky zo serverovej verzie Wallet s demo údajmi. Názvy ovládacích prvkov zodpovedajú anglickému rozhraniu.
+
 <p align="center">
-  <a href="../../docs/screenshots/1-add.png"><img src="../../docs/screenshots/1-add.png" width="350" alt="Obrazovka pridania výdavku s číselníkom sumy, výberom kategórie a tlačidlom Save"></a>
+  <a href="../../docs/screenshots/2-month.png"><img src="../../docs/screenshots/2-month.png" width="285" alt="Mesačný súhrn a graf výdavkov za šesť mesiacov"></a>
   &nbsp;
-  <a href="../../docs/screenshots/2-month.png"><img src="../../docs/screenshots/2-month.png" width="350" alt="Mesačný prehľad s výdavkami 822,70 € oproti limitu 800 € a rozdelením podľa kategórií"></a>
+  <a href="../../docs/screenshots/3-upcoming.png"><img src="../../docs/screenshots/3-upcoming.png" width="285" alt="Odhad zostatku a platby zahrnuté do rezervy"></a>
 </p>
 
-<p align="center"><strong>Pridanie výdavku</strong> · <strong>Kontrola mesiaca a jeho limitu</strong><br>Skutočné obrazovky aplikácie s demo údajmi</p>
-
-Webová aplikácia na osobné financie pokrýva výdavky, mesačné limity, opakované platby a splátky úverov. Repozitár obsahuje návrh testov, automatizované kontroly, zaznamenané výsledky a vyšetrovania chýb.
+<p align="center">
+  <a href="../../docs/screenshots/5-goals.png"><img src="../../docs/screenshots/5-goals.png" width="285" alt="Cieľ úspor s priebehom a zostávajúcou sumou"></a>
+  &nbsp;
+  <a href="../../docs/screenshots/6-import.png"><img src="../../docs/screenshots/6-import.png" width="285" alt="Výber súboru CSV alebo fotografie bločku pred kontrolou"></a>
+</p>
 
 <details>
-<summary><strong>Ďalšie obrazovky: budúce platby a rozvrhy</strong></summary>
+<summary>Ďalšie obrazovky</summary>
 
 <p align="center">
-  <a href="../../docs/screenshots/3-upcoming.png"><img src="../../docs/screenshots/3-upcoming.png" width="270" alt="Blížiace sa predplatné a zostávajúce splátky úverov"></a>
+  <a href="../../docs/screenshots/1-add.png"><img src="../../docs/screenshots/1-add.png" width="285" alt="Ručné zadanie výdavku, kategórie a číselník"></a>
   &nbsp;
-  <a href="../../docs/screenshots/4-schedules.png"><img src="../../docs/screenshots/4-schedules.png" width="270" alt="Formulár rozvrhu opakovaných platieb a úverov s konečným počtom splátok"></a>
+  <a href="../../docs/screenshots/4-schedules.png"><img src="../../docs/screenshots/4-schedules.png" width="285" alt="Formulár pravidelných platieb a splátok"></a>
 </p>
 
-Predplatné sa opakuje; úver sa skončí po určenom počte splátok. Obe používajú ten istý model rozvrhu. Štyri snímky možno znovu vytvoriť príkazom `npm run screenshots`.
-
 </details>
+
+Snímky vytvoríte príkazom `npm run screenshots`.
 
 <a id="start-here"></a>
 ## Kde začať
@@ -82,7 +82,7 @@ Predplatné sa opakuje; úver sa skončí po určenom počte splátok. Obe použ
 - **Spustiť ju:** [Rýchly štart](#quick-start) → [Nastavenie testov](docs/testing.md)
 - **Podporovať ju:** [Podporný balík](docs/support/README.md) → [Prevádzková príručka](docs/support/runbook.md)
 - **Posúdiť prácu QA:** [Dôkazy QA](#qa-evidence) → [Prípadová štúdia mesačného limitu](qa/docs/analysis-monthly-limit.md)
-- **Pozrieť predbežný syntetický import:** [Rozsah a rozhodnutia vlastníka](qa/docs/analysis-synthetic-import.md) → [API trasy](../../src/routes/imports.js) → [offline regresia](../../qa/import/synthetic-import.test.js), [testovací demonštrátor HTTP na loopback](../../qa/import/provider-adapter.test.js) a [test kontroly v prehliadači](../../qa/e2e/synthetic-import.spec.js). Prehliadač ponúka iba pevný fiktívny záznam; netvrdíme, že existuje konektor poskytovateľa.
+- **Importovať výdavky** → [CSV a bločky](docs/support/planning.md) · [Testy importu](../../qa/import/).
 - **Čítať kód:** [Mapa priečinkov](#architecture) → [Poznámky k architektúre](spec/architecture.md)
 
 Pre API otvorte [OpenAPI kontrakt, spustiteľné kontroly a zaznamenané pokrytie](docs/api/README.md).

@@ -10,7 +10,7 @@ formal model was frozen before code at `4d08651`; see the
 Existing overall-limit behaviour is shown
 separately in the [monthly limit model](monthly-limit-process.md).
 
-![Modular category-limit map with ownership-safe limit writes, non-blocking expense saves and four states calculated on summary read](category-limit-process.svg)
+![Category limit map with status calculation and drill-down into filtered expenses](category-limit-process.svg)
 
 [Open modular map](category-limit-process.svg) · [Retained formal BPMN SVG](formal/category-limit-process.svg) · [Editable BPMN 2.0 source](category-limit-process.bpmn)
 

@@ -7,6 +7,12 @@ erDiagram
     categories |o..o{ schedules : category_id
     categories |o..o{ transactions : category_id
     schedules |o..o{ transactions : schedule_id
+    users ||--o{ schedule_create_requests : scopes
+    users ||--o{ portable_backup_restores : scopes
+    users ||..o{ savings_goals : owns
+    savings_goals ||..o{ savings_entries : "user_id and goal_id"
+    transactions ||--o| schedule_payments : "one payment record"
+    schedules ||..o{ schedule_payments : "records payments"
     users {
         INTEGER id PK "NOT NULL; autoincrement"
         TEXT email UK "NOT NULL"
@@ -61,4 +67,37 @@ erDiagram
         TEXT scope PK "NOT NULL; constrained enum"
         INTEGER user_id PK "NOT NULL; global sentinel 0; NO FK"
         INTEGER count "NOT NULL; default 0; nonnegative"
+    }
+    schedule_create_requests {
+        INTEGER user_id PK, FK
+        TEXT operation_key PK
+        TEXT payload_hash
+        INTEGER schedule_id
+        TEXT response_json
+    }
+    portable_backup_restores {
+        INTEGER user_id PK, FK
+        TEXT digest PK
+    }
+    schedule_payments {
+        INTEGER transaction_id PK, FK
+        INTEGER schedule_id FK
+        TEXT period
+    }
+    savings_goals {
+        INTEGER seq PK
+        INTEGER user_id FK
+        TEXT id "unique with user_id"
+        TEXT name
+        INTEGER target_cents
+        TEXT due_on
+        INTEGER archived
+    }
+    savings_entries {
+        INTEGER seq PK
+        INTEGER user_id FK
+        TEXT goal_id FK
+        TEXT id "unique with user_id"
+        INTEGER amount_cents
+        TEXT recorded_on
     }

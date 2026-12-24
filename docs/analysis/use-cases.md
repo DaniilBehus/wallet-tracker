@@ -4,7 +4,7 @@
 
 [← Back to README](../../README.md#start-here) · [Analysis index](README.md) · [Next: expense process →](ai-expense-process.md)
 
-![Modular capability map connecting account access with expenses, categories, schedules, budgets, month review and optional AI drafts](use-cases.svg)
+![Wallet capabilities including spending history, estimates, savings, CSV and receipt review, and backups](use-cases.svg)
 
 [Open modular map](use-cases.svg) · [Retained formal UML use-case SVG](formal/use-cases.svg)
 
@@ -26,6 +26,8 @@ editing details are grouped. There is no bank actor, payment execution, automati
 charge, transfer or account balance synchronisation. Category budgeting is
 implemented and published; [publication evidence](README.md#dated-publication-evidence--2026-09-29)
 is distinct from the later [scoped owner acceptance](../../qa/docs/uat-current-build.md).
+
+The current map covers six-month history, filters, a month-end estimate, savings goals, CSV and receipt imports, and separate recovery for Wallet Offline. The linked formal UML records the earlier expense and budget scope. [Workflows and limits](../support/planning.md) · [Backups and offline use](../support/backup.md).
 
 ## Source and coverage
 

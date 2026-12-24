@@ -6,7 +6,7 @@
 
 **Question:** where does a suggestion stop and a financial write begin?
 
-![Modular AI expense map separating draft request, editable review and explicit keyed save, with failure and uncertain-response exits](ai-expense-process.svg)
+![AI expense map showing draft request, editable review and explicit Save](ai-expense-process.svg)
 
 [Open modular map](ai-expense-process.svg) · [Retained formal BPMN SVG](formal/ai-expense-process.svg) · [Editable BPMN 2.0 source](ai-expense-process.bpmn)
 

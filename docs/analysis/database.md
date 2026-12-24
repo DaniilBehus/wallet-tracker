@@ -4,18 +4,9 @@
 
 [← Back to README](../../README.md#start-here) · [Analysis index](README.md) · [Next: user goals →](use-cases.md)
 
-[Open modular map](database.svg) · [Retained formal ERD SVG](formal/database.svg) · [Editable Mermaid source](database.mmd)
+[Open modular map](database.svg) · [Formal ERD SVG](formal/database.svg) · [Editable Mermaid source](database.mmd)
 
-The visible modular map groups seven tables and the eight declared foreign
-keys; the Mermaid block and retained formal ERD show their detailed notation.
-
-**Implemented and published in the [dated 2026-09-29 build](README.md#dated-publication-evidence--2026-09-29); scoped owner UAT was later recorded.** The category column
-was frozen before code at `4d08651`. The local schema and guarded migration now
-enforce `CHECK (monthly_limit_cents IS NULL OR monthly_limit_cents >= 0)` in SQLite,
-not just in an API validator. All eight foreign-key relationships are unchanged.
-See the [migration proof](../../qa/docs/test-report-category-limits.md) and
-[CL-D12 / REQ-CL-13](../../qa/docs/analysis-category-limits.md#req-cl-13).
-See the separate [dated publication and CI record](README.md#dated-publication-evidence--2026-09-29).
+The map and ERD cover 12 application tables and 14 declared foreign keys. They include expenses, budgets, payment evidence, savings and backup restores. The category limit is nullable and SQLite enforces its CHECK constraint.
 
 <!-- diagram-source: database.mmd -->
 
@@ -29,6 +20,12 @@ erDiagram
     categories |o..o{ schedules : category_id
     categories |o..o{ transactions : category_id
     schedules |o..o{ transactions : schedule_id
+    users ||--o{ schedule_create_requests : scopes
+    users ||--o{ portable_backup_restores : scopes
+    users ||..o{ savings_goals : owns
+    savings_goals ||..o{ savings_entries : "user_id and goal_id"
+    transactions ||--o| schedule_payments : "one payment record"
+    schedules ||..o{ schedule_payments : "records payments"
     users {
         INTEGER id PK "NOT NULL; autoincrement"
         TEXT email UK "NOT NULL"
@@ -84,18 +81,50 @@ erDiagram
         INTEGER user_id PK "NOT NULL; global sentinel 0; NO FK"
         INTEGER count "NOT NULL; default 0; nonnegative"
     }
+    schedule_create_requests {
+        INTEGER user_id PK, FK
+        TEXT operation_key PK
+        TEXT payload_hash
+        INTEGER schedule_id
+        TEXT response_json
+    }
+    portable_backup_restores {
+        INTEGER user_id PK, FK
+        TEXT digest PK
+    }
+    schedule_payments {
+        INTEGER transaction_id PK, FK
+        INTEGER schedule_id FK
+        TEXT period
+    }
+    savings_goals {
+        INTEGER seq PK
+        INTEGER user_id FK
+        TEXT id "unique with user_id"
+        TEXT name
+        INTEGER target_cents
+        TEXT due_on
+        INTEGER archived
+    }
+    savings_entries {
+        INTEGER seq PK
+        INTEGER user_id FK
+        TEXT goal_id FK
+        TEXT id "unique with user_id"
+        INTEGER amount_cents
+        TEXT recorded_on
+    }
 ```
 
 ## What the lines mean
 
-All eight relations shown are declared SQLite foreign keys. `||` means exactly
+All 14 relations shown are declared SQLite foreign keys. `||` means exactly
 one parent; `|o` means zero or one (nullable FK); `o{` means zero to many children.
 Solid relations are identifying (parent key participates in the child's PK);
 dotted relations are non-identifying, **not** unenforced. All foreign keys are
 enabled on boot with `PRAGMA foreign_keys = ON`.
 
-The user FKs cascade on deletion. Category and schedule references use the
-default `NO ACTION`, not `SET NULL` or cascade. The route currently exposes
+The user foreign keys cascade on deletion. The optional links from expenses and schedules use `NO ACTION`. Payment evidence and savings entries cascade when their parent is deleted. The route currently exposes
 category creation/listing, not category deletion; nullable references do not
 mean referenced parents can be deleted freely.
 
@@ -116,18 +145,7 @@ it. The user FK remains enforced. `ai_quota.user_id` also has **no FK**, because
 `0` represents the global counter. Therefore neither has a relationship line to
 the corresponding table. No AI description or draft table exists.
 
-The ERD includes all seven application tables and every declared column, including
-the category-limit column; SQLite's
-internal autoincrement bookkeeping is omitted. Indexes are physical access paths,
-not relationships: `idx_tx_user_date (user_id, spent_on)` and
-`idx_sched_user (user_id, active)`. A fresh account may have no settings row;
-the application returns income 0 and limit `NULL` without creating one.
-
-`next_due`, remaining instalments/value, monthly totals, income remainder and
-limit status/remainder are computed on read. `paid_count` and `active` **are**
-stored and updated in the schedule transaction; do not replace them with an
-invented payment-history entity. SQLite INTEGER primary keys are non-null row
-identities, including where the schema does not spell out `NOT NULL`.
+Spending history, limit status and the month-end estimate are calculated on read. `schedule_payments` stores the original payment period. Contributions and corrections live in `savings_entries`, linked to both account and goal by a composite foreign key. Imports reuse `transaction_requests`. `portable_backup_restores` records restored file digests.
 
 ## Source and coverage
 

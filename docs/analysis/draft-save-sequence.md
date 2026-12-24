@@ -6,6 +6,8 @@
 
 [Open modular map](draft-save-sequence.svg) · [Retained formal sequence SVG](formal/draft-save-sequence.svg) · [Editable Mermaid source](draft-save-sequence.mmd)
 
+![File review and save map covering CSV, receipts, confirmation and retries](draft-save-sequence.svg)
+
 The visible SVG groups draft generation, human review and keyed persistence.
 The Mermaid block below and retained formal SVG show the detailed sequence;
 the modular arrows are explanatory rather than Mermaid notation.

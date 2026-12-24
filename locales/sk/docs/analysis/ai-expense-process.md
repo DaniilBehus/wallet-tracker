@@ -9,7 +9,7 @@
 
 **Otázka:** kde končí návrh a začína finančný zápis?
 
-![Modulárna mapa výdavku s AI oddeľujúca požiadavku na návrh, upraviteľnú kontrolu a výslovné uloženie s kľúčom, vrátane vetiev zlyhania a neistého výsledku](ai-expense-process.svg)
+![Mapa vyžiadania návrhu AI, kontroly a výslovného uloženia](ai-expense-process.svg)
 
 [Otvoriť modulárnu mapu](ai-expense-process.svg) · [Zachovaný formálny diagram BPMN](formal/ai-expense-process.svg) · [Upraviteľný zdroj BPMN 2.0](ai-expense-process.bpmn)
 

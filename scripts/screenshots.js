@@ -122,10 +122,7 @@ async function seed() {
   await api('/api/settings', {
     method: 'PUT',
     token,
-    // A limit the month ends up past: €722.70 of expenses below plus this
-    // month's €100.00 loan instalment make €822.70, so the picture shows the
-    // over-limit state — "Over limit by €22.70" in the solid red status box
-    // (UAT-OBS-01) — rather than an empty "Set limit" control.
+    // Keep the example limit separate from the upcoming-payment reserve.
     body: { monthly_income_cents: 150000, monthly_limit_cents: 80000 },
   });
 
@@ -155,45 +152,32 @@ async function seed() {
     });
   }
 
-  await api('/api/schedules', {
-    method: 'POST',
-    token,
-    body: {
-      name: 'Telekom',
-      amount_cents: 1500,
-      category_id: byName.get('Phone & internet'),
-      day_of_month: 12,
-      starts_on: '2026-01-01',
-    },
-  });
-
-  const loan = await api('/api/schedules', {
-    method: 'POST',
-    token,
-    body: {
-      name: 'Laptop loan',
-      amount_cents: 10000,
-      category_id: byName.get('Other'),
-      day_of_month: 20,
-      starts_on: '2026-01-01',
-      total_count: 10,
-    },
-  });
-
-  // Three paid of ten, so Upcoming reads "7 of 10 left" — the example spec §6.3
-  // gives, and a better thing to show than a loan nobody has started.
-  const payments = [];
-  for (let i = 0; i < 3; i++) {
-    payments.push(await api(`/api/schedules/${loan.id}/pay`, { method: 'PATCH', token }));
+  for (const [offset, amount] of [[5, 72500], [4, 85600], [3, 78000], [2, 102600], [1, 93500]]) {
+    await api('/api/transactions', {
+      method: 'POST', token,
+      body: { category_id: byName.get('Housing'), amount_cents: amount,
+        spent_on: iso(new Date(today.getFullYear(), today.getMonth() - offset, 15)),
+        note: 'Example monthly spending' },
+    });
   }
 
-  // Each payment writes a transaction dated today, so three of them land in the
-  // same month and €300 of loan swamps the spending the month screen is for.
-  // A loan three months in has had one payment *this* month, so the other two
-  // are removed. The result is a state a real account could actually be in.
-  for (const payment of payments.slice(0, 2)) {
-    await api(`/api/transactions/${payment.transaction_id}`, { method: 'DELETE', token });
+  const firstOfMonth = iso(new Date(today.getFullYear(), today.getMonth(), 1));
+  const monthEnd = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
+  for (const [name, amount, day, count] of [['Phone plan', 1800, monthEnd, null], ['Laptop loan', 10000, monthEnd, 10]]) {
+    await api('/api/schedules', {
+      method: 'POST', token,
+      body: { name, amount_cents: amount, day_of_month: day, starts_on: firstOfMonth,
+        ...(count ? { total_count: count } : {}) },
+    });
   }
+
+  const id = crypto.randomUUID();
+  await api('/api/goals', {
+    method: 'POST', token, body: { id, name: 'Summer holiday', target_cents: 120000 },
+  });
+  await api('/api/goals/' + id + '/entries', {
+    method: 'POST', token, body: { id: crypto.randomUUID(), amount_cents: 78000 },
+  });
 
   return token;
 }
@@ -228,16 +212,23 @@ async function capture() {
     // reason the test suite does (D-013): a screenshot taken half-rendered is
     // worse than no screenshot.
     await page.getByTestId(new RegExp(`^${shot.settle}`)).first().waitFor();
-    // A click leaves the pointer on the navigation. Its 160 ms hover fade can
-    // otherwise appear under the previously active tab in the next picture.
+    if (shot.file === '2-month.png') await page.getByText('Savings goals · 1 active').waitFor();
+    if (shot.file === '3-upcoming.png') await page.getByText('Payment breakdown', { exact: true }).click();
     await page.mouse.move(0, 0);
-    await page.waitForFunction(() => [...document.querySelectorAll('.nav__btn:not([aria-current="page"])')]
-      .every((button) => !button.matches(':hover') &&
-        getComputedStyle(button).backgroundColor === 'rgba(0, 0, 0, 0)'));
-    await page.screenshot({ path: path.join(OUT_DIR, shot.file) });
+    await page.screenshot({ path: path.join(OUT_DIR, shot.file), animations: 'disabled' });
     console.log(`wrote docs/screenshots/${shot.file}`);
   }
 
+  await page.getByTestId('nav-month').click();
+  const savings = page.getByText('Savings goals · 1 active', { exact: true });
+  await savings.click();
+  await savings.evaluate(node => node.scrollIntoView({ block: 'start' }));
+  await page.getByRole('heading', { name: 'Summer holiday' }).waitFor();
+  await page.screenshot({ path: path.join(OUT_DIR, '5-goals.png'), animations: 'disabled' });
+  await page.getByTestId('nav-add').click();
+  await page.getByRole('button', { name: 'CSV & receipts' }).click();
+  await page.getByRole('dialog', { name: 'Import expenses' }).waitFor();
+  await page.screenshot({ path: path.join(OUT_DIR, '6-import.png'), animations: 'disabled' });
   await browser.close();
 }
 
