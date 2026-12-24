@@ -2758,7 +2758,7 @@
     },
     {
       "path": "qa/e2e/category-limits.spec.js",
-      "sha256": "862b958edd68abf63928e2f948284334bab477844e1f9570fe87621c81eaf837",
+      "sha256": "975bd0a4c2633fd1aa788996f7544a365b40263703a0ea8faec20b7895ec3174",
       "role": "main_browser",
       "roleNote": "Browser Playwright: qa/e2e/category-limits.spec.js",
       "declarations": [

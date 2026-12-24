@@ -2298,7 +2298,10 @@
     $('#limit-form').addEventListener('submit', submitLimit);
     $('#category-limit-form').addEventListener('submit', submitCategoryLimit);
     $('#category-limit-cancel').addEventListener('click', () => $('#category-limit-dialog').close());
-    $('#category-limit-dialog').addEventListener('close', () => { editingCategoryLimit = null; });
+    $('#category-limit-dialog').addEventListener('close', event => {
+      // A queued close event can arrive after this dialog was reopened.
+      if (!event.currentTarget.open) editingCategoryLimit = null;
+    });
     $('#category-limit-dialog').addEventListener('keydown', (event) => {
       // Keep Tab in the editor rather than letting the last control move to browser chrome.
       if (event.key !== 'Tab') return;

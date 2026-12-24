@@ -4784,7 +4784,7 @@
       "path": "qa/e2e/category-limits.spec.js",
       "role": "main_browser",
       "roleNote": "Browser Playwright: qa/e2e/category-limits.spec.js",
-      "sha256": "862b958edd68abf63928e2f948284334bab477844e1f9570fe87621c81eaf837",
+      "sha256": "975bd0a4c2633fd1aa788996f7544a365b40263703a0ea8faec20b7895ec3174",
       "declarations": [
         "category editor sets, prefills and clears without changing the month",
         "category states have words, white outlines or contrasting red fills",
@@ -7073,7 +7073,7 @@
     },
     "manifest": {
       "path": "qa/traceability/test-source-manifest.json",
-      "sha256": "b70dc9bc2e033346fc41a89e28a00418368fa318fabb6a9eb967e5c07ba5984f"
+      "sha256": "330169e50a2868c485539958e35f750da66ca06e6369618e2111aaa350396f86"
     },
     "apiInventory": {
       "path": "qa/docs/postman-api-inventory.json",
