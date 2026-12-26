@@ -30,7 +30,7 @@ experience or proof of owner acceptance.
 | [Monthly budget and forecast](docs/analysis/monthly-limit-process.md) | History, spending limit and month-end balance | [SVG](docs/analysis/monthly-limit-process.svg) |
 | [Category limits](docs/analysis/category-limit-process.md) | Budget states and drill-down into filtered expenses | [SVG](docs/analysis/category-limit-process.svg) |
 | [Review and save](docs/analysis/draft-save-sequence.md) | CSV, receipts, duplicates and retry handling | [SVG](docs/analysis/draft-save-sequence.svg) |
-| [Data model](docs/analysis/database.md) | 12 tables and 14 foreign-key relationships | [SVG](docs/analysis/database.svg) |
+| [Data model](docs/analysis/database.md) | 14 tables and 16 foreign-key relationships | [SVG](docs/analysis/database.svg) |
 
 **Follow one feature: category budgets**
 
@@ -208,9 +208,8 @@ Plain HTML, CSS and JavaScript in the browser. Four runtime dependencies, no fro
 
 - The AI entry has not produced a result from a real model. The corpus labels were
   written by the normaliser's author and have not been independently reviewed.
-- Phone coverage uses emulated viewports. There is no cross-browser test matrix.
-- The app uses local SQLite. No deployment configuration, Docker setup, penetration
-  test, dependency-CVE scan or offline sync is included.
+- Phone coverage uses emulated viewports. A focused subset also runs in Firefox and WebKit.
+- The app uses local SQLite. [Docker Compose for QA](docs/support/quality.md) uses disposable data.
 - On restricted hosts, Playwright may need permission to launch Chromium.
   GitHub Actions is the reference browser environment.
 

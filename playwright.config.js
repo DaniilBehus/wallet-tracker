@@ -77,8 +77,13 @@ module.exports = defineConfig({
     },
     ...(process.env.WALLET_WEBKIT === '1' ? [{
       name: 'mobile-webkit',
-      grep: /offline expense survives restart/,
+      grep: /offline expense survives restart|overlapping statements reconcile/,
       use: { ...devices['iPhone 13'] },
+    }] : []),
+    ...(process.env.WALLET_FIREFOX === '1' ? [{
+      name: 'desktop-firefox',
+      grep: /overlapping statements reconcile|lost savings reply/,
+      use: { ...devices['Desktop Firefox'] },
     }] : []),
   ],
 

@@ -26,6 +26,8 @@ test('category editor sets, prefills and clears without changing the month', tes
   expect((await api.categories()).find(c => c.id === category.id).monthly_limit_cents).toBe(6000);
   await month.categoryLimitEdit(category.id).click();
   await expect(month.categoryLimitInput).toHaveValue('60.00');
+  // Model the previous dismissal's close event arriving after the new open.
+  await month.categoryLimitDialog.dispatchEvent('close');
   await month.categoryLimitInput.fill('');
   await month.categoryLimitSave.click();
   await expect(month.categoryLimitStatus(category.id)).toHaveCount(0);

@@ -67,7 +67,16 @@
       const reset = button('This month', 'This month', () => move(current));
       reset.className = 'trend-reset';
       reset.dataset.move = 'reset';
-      card.append(row, reset);
+      card.append(row);
+      if (selected.budget) {
+        const { monthly_income_cents: income, monthly_limit_cents: limit } = selected.budget;
+        card.append(pair('Planned income', formatMoney(income)),
+          pair('Spending limit', limit === null ? 'No limit set' : formatMoney(limit)),
+          pair('Income after recorded expenses', formatMoney(income - selected.total_cents)));
+      } else {
+        card.append(node('p', 'trend-note', 'Budget history is unavailable for this month.'));
+      }
+      card.append(reset);
     }
 
     if (previous) {

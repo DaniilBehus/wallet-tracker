@@ -1,20 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="1324" viewBox="0 0 1280 1324" role="img" aria-labelledby="title description">
 <title id="title">Wallet data model</title>
-<desc id="description">12 SQLite tables and their declared relationships. Money is stored in integer cents. Forecast and monthly totals are calculated on read.</desc>
+<desc id="description">14 SQLite tables and their declared relationships. Money is stored in integer cents. Forecast and monthly totals are calculated on read.</desc>
 <defs><marker id="flow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1L8 5L1 9" fill="none" stroke="#0D625F"/></marker></defs>
 <rect width="1280" height="1324" fill="#F7F4ED"/>
 <g font-family="Segoe UI, Arial, sans-serif">
 <text x="60" y="76" font-size="49" font-weight="700" fill="#193039">Wallet data model</text>
-<text x="60" y="122" font-size="29" font-weight="400" fill="#4C6569">12 SQLite tables and their declared relationships</text>
+<text x="60" y="122" font-size="29" font-weight="400" fill="#4C6569">14 SQLite tables and their declared relationships</text>
 <rect x="60" y="173" width="1160" height="218" rx="22" fill="#FFFFFF" stroke="#C4D8D2" stroke-width="2"/>
 <rect x="61" y="174" width="1158" height="60" rx="20" fill="#E8F4F1"/>
 <text x="90" y="214" font-size="32" font-weight="700" fill="#0D625F">Account and spending</text>
 <circle cx="96" cy="269" r="4" fill="#0D625F"/>
-<text x="120" y="278" font-size="26" font-weight="400" fill="#193039">users → categories, settings, schedules, transactions</text>
+<text x="120" y="278" font-size="26" font-weight="400" fill="#193039">users → settings and monthly_budgets</text>
 <circle cx="96" cy="313" r="4" fill="#0D625F"/>
 <text x="120" y="322" font-size="26" font-weight="400" fill="#193039">categories → schedules and transactions (optional)</text>
 <circle cx="96" cy="357" r="4" fill="#0D625F"/>
-<text x="120" y="366" font-size="26" font-weight="400" fill="#193039">schedules → transactions (optional)</text>
+<text x="120" y="366" font-size="26" font-weight="400" fill="#193039">transactions → transaction_refunds (optional)</text>
 <rect x="60" y="439" width="1160" height="218" rx="22" fill="#FFFFFF" stroke="#C4D8D2" stroke-width="2"/>
 <rect x="61" y="440" width="1158" height="60" rx="20" fill="#E8F4F1"/>
 <text x="90" y="480" font-size="32" font-weight="700" fill="#0D625F">Payment evidence</text>

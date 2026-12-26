@@ -7,8 +7,12 @@ These tools belong to the signed-in server app. [Wallet Offline](backup.md) has 
 ## Find what changed
 
 1. Open **Month**. Use **Previous month** or **Next month** to move through history. **This month** brings you back.
-2. The six-month chart ends with the selected month. A month without expenses shows zero. The comparison uses the preceding full month, so the current month is still in progress. Past months show spending only. Income and limits reflect current settings.
+2. The six-month chart ends with the selected month. A month without expenses shows zero. The comparison uses the preceding full month, so the current month is still in progress. Past months also show the latest recorded income and overall limit effective for that month. Older periods without a budget record are marked unavailable.
 3. Choose **Filter by category** to inspect the entries behind a total. Use **Search & filter** to narrow by note, dates within that month, category or amount. **Show more** keeps the filters. **Reset** restores all rows for that month. Filters leave the chart and monthly total unchanged.
+
+### Record a refund
+
+Open a manual or imported expense and enter the cumulative refund in **Total refunded (€)**. A €100 purchase with €30 refunded counts as €70 in the purchase month. A fully refunded purchase remains visible with €0 net spending. Clear the field to remove the correction. For a refund on your bank statement, find and edit the original expense. Schedule payments are outside this workflow.
 
 ## Check the month-end estimate
 

@@ -1,0 +1,23 @@
+services:
+  wallet:
+    build: .
+    command:
+      - node
+      - -e
+      - process.env.JWT_SECRET = require('node:crypto').randomBytes(48).toString('hex'); require('./src/server')
+    environment:
+      WALLET_HOST: 0.0.0.0
+      PORT: "3000"
+      DB_PATH: /tmp/wallet/wallet.sqlite
+      WALLET_AI_MODE: "off"
+      WALLET_REQUEST_LOG: "off"
+    ports:
+      - "127.0.0.1:${WALLET_QA_PORT:-3038}:3000"
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777,size=64m
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(async r => { if (!r.ok || (await r.json()).db !== 'ok') process.exitCode = 1 }).catch(() => { process.exitCode = 1 })"]
+      interval: 3s
+      timeout: 2s
+      retries: 10

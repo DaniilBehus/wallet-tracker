@@ -1393,6 +1393,9 @@
     // takes the main line when there is one, and the category drops below it.
     const title = tx.note || categoryName;
     const subtitle = tx.note ? categoryName : null;
+    const refunded = tx.refunded_cents || 0;
+    const shownAmount = formatMoney(tx.amount_cents - refunded);
+    const refundDetails = refunded ? 'Refunded ' + formatMoney(refunded) : null;
 
     const del = el('button', {
       type: 'button',
@@ -1401,7 +1404,7 @@
     });
     attrs(del, {
       'data-testid': `tx-delete-${tx.id}`,
-      'aria-label': T.deleteExpense(`${title} ${formatMoney(tx.amount_cents)}`),
+      'aria-label': T.deleteExpense(`${title} ${shownAmount}`),
     });
     del.addEventListener('click', () => deleteTransaction(tx.id, del));
 
@@ -1413,14 +1416,15 @@
     const body = el('button', { type: 'button', className: 'tx__body' }, [
       nameLine,
       subtitle ? el('div', { className: 'tx__note', textContent: subtitle }) : null,
+      refundDetails ? el('div', { className: 'tx__note', textContent: refundDetails }) : null,
     ]);
     attrs(body, {
       'data-testid': `tx-edit-${tx.id}`,
-      'aria-label': T.editExpense(`${title} ${formatMoney(tx.amount_cents)}`),
+      'aria-label': T.editExpense(`${title} ${shownAmount}`),
     });
     body.addEventListener('click', () => openTransactionEditor(tx));
 
-    const amount = el('span', { className: 'tx__amount', textContent: formatMoney(tx.amount_cents) });
+    const amount = el('span', { className: 'tx__amount', textContent: shownAmount });
     attrs(amount, { 'data-testid': `tx-amount-${tx.id}` });
 
     const row = el('div', { className: 'tx' }, [
@@ -1467,6 +1471,9 @@
     select.value = tx.category_id === null ? '' : String(tx.category_id);
 
     $('#tx-edit-amount').value = centsToInput(tx.amount_cents);
+    $('#tx-edit-refund-field').hidden = tx.schedule_id !== null;
+    $('#tx-edit-refund').disabled = tx.schedule_id !== null;
+    $('#tx-edit-refund').value = tx.refunded_cents ? centsToInput(tx.refunded_cents) : '';
     $('#tx-edit-date').value = tx.spent_on;
     $('#tx-edit-note').value = tx.note || '';
     $('#tx-edit-error-box').hidden = true;
@@ -1524,6 +1531,16 @@
     if (categoryId !== original.category_id) patch.category_id = categoryId;
     if (spentOn && spentOn !== original.spent_on) patch.spent_on = spentOn;
     if (note !== (original.note || '')) patch.note = note === '' ? null : note;
+
+    if (original.schedule_id === null) {
+      const field = $('#tx-edit-refund').value.trim();
+      const refund = field ? parseAmountToCents(field) : 0;
+      if (refund === null || refund > cents) return transactionEditError('Enter a refund from €0 up to the expense amount.');
+      if (refund !== (original.refunded_cents || 0)) {
+        patch.refunded_cents = refund;
+        patch.expected_refunded_cents = original.refunded_cents || 0;
+      }
+    }
 
     if (Object.keys(patch).length === 0) return dismissTransactionEditor();
 
@@ -2281,7 +2298,10 @@
     $('#limit-form').addEventListener('submit', submitLimit);
     $('#category-limit-form').addEventListener('submit', submitCategoryLimit);
     $('#category-limit-cancel').addEventListener('click', () => $('#category-limit-dialog').close());
-    $('#category-limit-dialog').addEventListener('close', () => { editingCategoryLimit = null; });
+    $('#category-limit-dialog').addEventListener('close', event => {
+      // A queued close event can arrive after this dialog was reopened.
+      if (!event.currentTarget.open) editingCategoryLimit = null;
+    });
     $('#category-limit-dialog').addEventListener('keydown', (event) => {
       // Keep Tab in the editor rather than letting the last control move to browser chrome.
       if (event.key !== 'Tab') return;

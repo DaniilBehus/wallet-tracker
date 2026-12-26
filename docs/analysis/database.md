@@ -6,7 +6,7 @@
 
 [Open modular map](database.svg) · [Formal ERD SVG](formal/database.svg) · [Editable Mermaid source](database.mmd)
 
-The map and ERD cover 12 application tables and 14 declared foreign keys. They include expenses, budgets, payment evidence, savings and backup restores. The category limit is nullable and SQLite enforces its CHECK constraint.
+The map and ERD cover 14 application tables and 16 declared foreign keys. They include expenses, budgets, payment evidence, savings and backup restores. The category limit is nullable and SQLite enforces its CHECK constraint.
 
 <!-- diagram-source: database.mmd -->
 
@@ -26,6 +26,18 @@ erDiagram
     savings_goals ||..o{ savings_entries : "user_id and goal_id"
     transactions ||--o| schedule_payments : "one payment record"
     schedules ||..o{ schedule_payments : "records payments"
+    users ||--o{ monthly_budgets : "budget history"
+    transactions ||--o| transaction_refunds : "total refund"
+    monthly_budgets {
+        INTEGER user_id PK, FK
+        TEXT month PK
+        INTEGER monthly_income_cents
+        INTEGER monthly_limit_cents
+    }
+    transaction_refunds {
+        INTEGER transaction_id PK, FK
+        INTEGER refunded_cents
+    }
     users {
         INTEGER id PK "NOT NULL; autoincrement"
         TEXT email UK "NOT NULL"
@@ -118,7 +130,7 @@ erDiagram
 
 ## What the lines mean
 
-All 14 relations shown are declared SQLite foreign keys. `||` means exactly
+All 16 relations shown are declared SQLite foreign keys. `||` means exactly
 one parent; `|o` means zero or one (nullable FK); `o{` means zero to many children.
 Solid relations are identifying (parent key participates in the child's PK);
 dotted relations are non-identifying, **not** unenforced. All foreign keys are

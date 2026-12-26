@@ -1,6 +1,6 @@
 'use strict';
 
-// Per-user settings — currently one figure, monthly income (spec §3, D-021).
+// Current per-user settings and their month-by-month effective history.
 //
 // A module rather than something hanging off the route, because the summary
 // route needs to read income too. S01 already made the mistake of exporting a
@@ -8,6 +8,7 @@
 // wrong shape, and this is the same situation.
 
 const { db } = require('./db');
+const { currentMonth } = require('./dates');
 
 /**
  * A user may have no settings row at all, which is the normal state of a fresh
@@ -40,7 +41,7 @@ function readIncome(userId) {
  * as it is"; `null` clears it; a number sets it. Keeping the three apart here
  * is what makes an ordinary income save stop wiping a limit somebody set.
  */
-function writeSettings(userId, { incomeCents, limitCents }) {
+const writeSettings = db.transaction((userId, { incomeCents, limitCents }) => {
   // One statement rather than read-then-branch: the row either does not exist
   // or is being replaced, and both of those are the same write.
   if (incomeCents === undefined) {
@@ -60,7 +61,25 @@ function writeSettings(userId, { incomeCents, limitCents }) {
                                            monthly_limit_cents  = excluded.monthly_limit_cents`
     ).run(userId, incomeCents, limitCents);
   }
-  return readSettings(userId);
+  const settings = readSettings(userId);
+  db.prepare(
+    `INSERT INTO monthly_budgets (user_id, month, monthly_income_cents, monthly_limit_cents)
+     VALUES (?, ?, ?, ?)
+     ON CONFLICT (user_id, month) DO UPDATE SET monthly_income_cents = excluded.monthly_income_cents,
+                                               monthly_limit_cents = excluded.monthly_limit_cents`
+  ).run(userId, currentMonth(), settings.monthly_income_cents, settings.monthly_limit_cents);
+  return settings;
+});
+
+function readBudgetHistory(userId, periods, current, settings) {
+  const prior = db.prepare(
+    `SELECT monthly_income_cents, monthly_limit_cents FROM monthly_budgets
+     WHERE user_id = ? AND month <= ? ORDER BY month DESC LIMIT 1`
+  );
+  return periods.map(period => ({
+    ...period,
+    budget: period.month === current ? settings : prior.get(userId, period.month) || null,
+  }));
 }
 
 /**
@@ -83,4 +102,4 @@ function limitState(limitCents, totalCents) {
   };
 }
 
-module.exports = { readSettings, readIncome, writeSettings, limitState };
+module.exports = { readSettings, readIncome, writeSettings, readBudgetHistory, limitState };

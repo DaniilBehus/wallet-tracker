@@ -9,7 +9,7 @@
 
 [Otvoriť modulárnu mapu](database.svg) · [Formálny SVG ERD](formal/database.svg) · [Upraviteľný zdroj Mermaid](database.mmd)
 
-Mapa a ERD zachytávajú 12 tabuliek a 14 deklarovaných vzťahov cudzích kľúčov. Zahŕňajú výdavky, rozpočty, evidenciu platieb, úspory a obnovu záloh. Limit kategórie je voliteľný a SQLite ho kontroluje.
+Mapa a ERD zachytávajú 14 tabuliek a 16 deklarovaných vzťahov cudzích kľúčov. Zahŕňajú výdavky, rozpočty, evidenciu platieb, úspory a obnovu záloh. Limit kategórie je voliteľný a SQLite ho kontroluje.
 
 <!-- diagram-source: database.mmd -->
 
@@ -29,6 +29,18 @@ erDiagram
     savings_goals ||..o{ savings_entries : "user_id a goal_id"
     transactions ||--o| schedule_payments : "jeden záznam platby"
     schedules ||..o{ schedule_payments : "eviduje platby"
+    users ||--o{ monthly_budgets : "história rozpočtov"
+    transactions ||--o| transaction_refunds : "celková refundácia"
+    monthly_budgets {
+        INTEGER user_id PK, FK
+        TEXT month PK
+        INTEGER monthly_income_cents
+        INTEGER monthly_limit_cents
+    }
+    transaction_refunds {
+        INTEGER transaction_id PK, FK
+        INTEGER refunded_cents
+    }
     users {
         INTEGER id PK "NOT NULL; automatický prírastok"
         TEXT email UK "NOT NULL"
@@ -122,7 +134,7 @@ erDiagram
 <a id="what-the-lines-mean"></a>
 ## Význam čiar
 
-Všetkých 14 zobrazených vzťahov sú deklarované cudzie kľúče SQLite.
+Všetkých 16 zobrazených vzťahov sú deklarované cudzie kľúče SQLite.
 `||` znamená presne jedného rodiča; `|o` znamená nula alebo jeden
 (cudzí kľúč môže byť NULL); `o{` znamená nula až mnoho potomkov.
 Plné vzťahy sú identifikačné (kľúč rodiča je súčasťou PK potomka);

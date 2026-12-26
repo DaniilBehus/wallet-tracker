@@ -1023,8 +1023,22 @@ test('support_control: overlapping statements reconcile before an explicit dupli
   await expect(amount('Needs review')).toContainText(eurWithin(0));
   await expect(dialog.getByText('2 to import · €40.00')).toBeVisible();
   expect(await savedAmounts()).toEqual([500, 8000]);
+  const submissions = [];
+  await page.route('**/api/imports/confirm', async route => {
+    submissions.push(route.request().postData());
+    const response = await route.fetch();
+    expect(response.ok()).toBe(true);
+    if (submissions.length === 1) return route.abort('failed');
+    await route.fulfill({ response });
+  });
   await confirm.click();
+  await expect(dialog.getByRole('alert')).toContainText('Result unknown');
+  await expect(dialog.getByRole('button', { name: 'Edit selection' })).toBeDisabled();
+  expect(await savedAmounts()).toEqual([500, 500, 3500, 8000]);
+  await dialog.getByRole('button', { name: 'Retry confirmation' }).click();
   await expect(dialog).toBeHidden();
+  expect(submissions).toHaveLength(2);
+  expect(submissions[1]).toBe(submissions[0]);
   expect(await savedAmounts()).toEqual([500, 500, 3500, 8000]);
 
   await preview('replay.csv', [original]);
@@ -1067,4 +1081,50 @@ test('support_control: statement edits preserve original totals and leave unsele
   await dialog.getByRole('button', { name: 'Edit selection' }).click();
   await expect(dialog.getByLabel('Amount (€)')).toHaveValue('4.99');
   await dialog.getByRole('button', { name: 'Cancel' }).click();
+});
+
+test('support_control: a lost savings reply can be replayed as one contribution', async ({ signedIn, request, user }) => {
+  const page = signedIn;
+  const headers = { Authorization: 'Bearer ' + user.token };
+  const id = '7760021c-ed6d-46c8-a0d4-0c3e6ee6be27';
+  expect((await request.post('/api/goals', {
+    headers, data: { id, name: 'Bicycle fund', target_cents: 50000, due_on: null },
+  })).status()).toBe(200);
+  const submissions = [];
+  await page.route('**/api/goals/' + id + '/entries', async route => {
+    submissions.push(route.request().postDataJSON());
+    const response = await route.fetch();
+    expect(response.ok()).toBe(true);
+    if (submissions.length === 1) return route.abort('failed');
+    await route.fulfill({ response });
+  });
+  await page.getByRole('button', { name: 'Month', exact: true }).click();
+  await page.getByText('Savings goals · 1 active').click();
+  const entry = page.getByRole('form', { name: 'Change savings for Bicycle fund' });
+  await entry.getByRole('textbox', { name: 'Amount (€)' }).fill('25');
+  const save = entry.getByRole('button', { name: 'Record change' });
+  await save.click();
+  await expect(page.getByText(/Save unconfirmed/)).toBeVisible();
+  await save.click();
+  await expect(page.getByText('Savings updated', { exact: true })).toBeVisible();
+  expect(submissions).toHaveLength(2);
+  expect(submissions[1]).toEqual(submissions[0]);
+  const response = await request.get('/api/goals', { headers });
+  expect(response.status()).toBe(200);
+  expect((await response.json()).goals[0].entries.map(e => e.amount_cents)).toEqual([2500]);
+});
+
+test('support_control: a refund updates the expense and current spending', async ({ signedIn, api }) => {
+  const page = signedIn;
+  const month = new MonthPage(page);
+  const expense = await api.addExpense({ amount_cents: 10000, note: 'Refunded purchase' });
+  await month.goToMonth();
+  await month.editButton(expense.id).click();
+  const dialog = page.getByRole('dialog', { name: 'Edit expense' });
+  await dialog.getByLabel('Total refunded (€)').fill('30,00');
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(month.total).toHaveText(eurPattern(7000));
+  await expect(month.row(expense.id)).toContainText('Refunded €30.00');
+  expect((await api.summary()).total_cents).toBe(7000);
 });

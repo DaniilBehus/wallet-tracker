@@ -12,6 +12,14 @@ const router = express.Router();
 
 const DEFAULT_LIMIT = 50;
 const MAX_LIMIT = 200;
+const refundAmount = '(SELECT refunded_cents FROM transaction_refunds WHERE transaction_id = transactions.id)';
+const selectWithRefund = 'id, amount_cents, category_id, spent_on, note, schedule_id, created_at, ' +
+  refundAmount + ' AS refunded_cents';
+
+function withRefund(item) {
+  if (item.refunded_cents === null) delete item.refunded_cents;
+  return item;
+}
 
 const SELECT_COLUMNS =
   'id, amount_cents, category_id, spent_on, note, schedule_id, created_at';
@@ -211,26 +219,58 @@ router.get('/', (req, res) => {
     // One extra row proves whether a continuation exists. The last returned
     // row, not a stored boundary lookup, defines the next position.
     const found = limit === 0 ? [] : db.prepare(
-      `SELECT ${SELECT_COLUMNS} FROM transactions WHERE ${clause}${cursorClause}
+      `SELECT ${selectWithRefund} FROM transactions WHERE ${clause}${cursorClause}
        ORDER BY spent_on DESC, id DESC LIMIT ?`
     ).all(...params, ...cursorParams, limit + 1);
     const items = found.slice(0, limit);
     const nextCursor = found.length > limit ? encodeCursor(context, items[items.length - 1]) : null;
     return res.type('application/vnd.wallet.cursor+json')
-      .status(200).json({ items, total, next_cursor: nextCursor });
+      .status(200).json({ items: items.map(withRefund), total, next_cursor: nextCursor });
   }
 
   // Legacy offset response shape stays exactly two fields.
   const items = db.prepare(
-    `SELECT ${SELECT_COLUMNS} FROM transactions WHERE ${clause}
+    `SELECT ${selectWithRefund} FROM transactions WHERE ${clause}
      ORDER BY spent_on DESC, id DESC LIMIT ? OFFSET ?`
   ).all(...params, limit, offset);
-  res.status(200).json({ items, total });
+  res.status(200).json({ items: items.map(withRefund), total });
 });
 
 // What a client may change, and what it may not (spec §5, D-029).
-const EDITABLE = ['amount_cents', 'category_id', 'spent_on', 'note'];
+const EDITABLE = ['amount_cents', 'category_id', 'spent_on', 'note', 'refunded_cents', 'expected_refunded_cents'];
 const SERVER_OWNED = ['id', 'user_id', 'schedule_id', 'created_at'];
+
+function refundCents(value, name) {
+  if (!Number.isInteger(value) || value < 0 || value > v.MAX_AMOUNT_CENTS) {
+    throw v.badRequest(name + ' must be an integer number of cents between 0 and ' + v.MAX_AMOUNT_CENTS);
+  }
+  return value;
+}
+
+const updateExpense = db.transaction((userId, id, fields, values, nextAmount, refund) => {
+  const read = db.prepare(`SELECT ${selectWithRefund} FROM transactions WHERE id = ? AND user_id = ?`);
+  const original = read.get(id, userId);
+  if (!original) throw v.notFound(`No transaction with id ${id}`);
+  const old = original.refunded_cents ?? 0;
+  if (refund) {
+    if (original.schedule_id !== null) throw v.badRequest('Schedule payments do not support refunds');
+    if (old !== refund.expected && old !== refund.amount) throw v.conflict('Refund changed. Reload the expense.');
+  }
+  const total = refund?.amount ?? old;
+  if (total > (nextAmount ?? original.amount_cents)) {
+    throw v.badRequest('Refund cannot exceed the expense amount');
+  }
+  if (fields.length) {
+    db.prepare(`UPDATE transactions SET ${fields.join(', ')} WHERE id = ? AND user_id = ?`)
+      .run(...values, id, userId);
+  }
+  if (refund && total !== old) {
+    if (total === 0) db.prepare('DELETE FROM transaction_refunds WHERE transaction_id = ?').run(id);
+    else db.prepare(`INSERT INTO transaction_refunds (transaction_id, refunded_cents) VALUES (?, ?)
+      ON CONFLICT (transaction_id) DO UPDATE SET refunded_cents = excluded.refunded_cents`).run(id, total);
+  }
+  return withRefund(read.get(id, userId));
+});
 
 // PATCH /api/transactions/:id
 router.patch('/:id', (req, res) => {
@@ -245,7 +285,13 @@ router.patch('/:id', (req, res) => {
   const params = [];
   const set = (column, value) => { sets.push(`${column} = ?`); params.push(value); };
 
-  if (given.includes('amount_cents')) set('amount_cents', v.amountCents(body.amount_cents));
+  const nextAmount = given.includes('amount_cents') ? v.amountCents(body.amount_cents) : undefined;
+  if (nextAmount !== undefined) set('amount_cents', nextAmount);
+  const hasRefund = given.includes('refunded_cents') || given.includes('expected_refunded_cents');
+  const refund = hasRefund ? {
+    amount: refundCents(body.refunded_cents, 'refunded_cents'),
+    expected: refundCents(body.expected_refunded_cents, 'expected_refunded_cents'),
+  } : null;
   if (given.includes('category_id')) set('category_id', v.ownedCategoryId(body.category_id, req.userId));
   if (given.includes('spent_on')) {
     // On create, an absent spent_on means "today". On edit, an explicit null is
@@ -257,18 +303,7 @@ router.patch('/:id', (req, res) => {
     set('note', v.nullableText(body.note, 'note'));
   }
 
-  // The user_id in the WHERE clause is what makes another user's row answer
-  // 404 rather than 403 (spec §4.3) — the update simply matches nothing, and
-  // "not yours" and "not there" become the same outcome.
-  const info = db
-    .prepare(`UPDATE transactions SET ${sets.join(', ')} WHERE id = ? AND user_id = ?`)
-    .run(...params, id, req.userId);
-
-  if (info.changes === 0) throw v.notFound(`No transaction with id ${id}`);
-
-  res.status(200).json(
-    db.prepare(`SELECT ${SELECT_COLUMNS} FROM transactions WHERE id = ?`).get(id)
-  );
+  res.status(200).json(updateExpense.immediate(req.userId, id, sets, params, nextAmount, refund));
 });
 
 // DELETE /api/transactions/:id

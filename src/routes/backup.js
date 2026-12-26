@@ -10,11 +10,16 @@ const { validate, format, version } = require('../../public/offline/backup-forma
 const router = express.Router();
 const categoriesFor = db.prepare('SELECT id, name, icon, monthly_limit_cents FROM categories WHERE user_id = ? ORDER BY id');
 const expensesFor = db.prepare('SELECT id, category_id, amount_cents, spent_on, note FROM transactions WHERE user_id = ? ORDER BY id');
+const hasRefund = db.prepare(`SELECT 1 FROM transaction_refunds r JOIN transactions t
+  ON t.id = r.transaction_id WHERE t.user_id = ? LIMIT 1`);
 const hasSchedule = db.prepare('SELECT 1 FROM schedules WHERE user_id = ? LIMIT 1');
 const hasScheduleExpense = db.prepare('SELECT 1 FROM transactions WHERE user_id = ? AND schedule_id IS NOT NULL LIMIT 1');
 const imported = db.prepare('SELECT 1 FROM portable_backup_restores WHERE user_id = ? AND digest = ?');
 
 const makeArchive = db.transaction(userId => {
+  if (hasRefund.get(userId)) {
+    throw conflict('Portable backup excludes linked refunds. Use the full database backup.');
+  }
   if (hasSchedule.get(userId) || hasScheduleExpense.get(userId)) {
     throw conflict('Portable backup excludes schedules and their linked expenses. Use the full database backup.');
   }
